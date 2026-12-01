@@ -1,0 +1,12 @@
+# Build the docs with Jigyll from this checkout.
+build:
+    just ../build
+    ../jigyll build
+
+# Revise CDN assets without publishing.
+prepare: build
+    cdnware _site
+
+# Publish the prepared docs with Takeoff.
+deploy: prepare
+    takeoff

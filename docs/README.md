@@ -2,18 +2,10 @@
 
 Jekyll site for [jigyll.r2ware.app](https://jigyll.r2ware.app)
 
-## Build
-
-This is a jigyll website built and served with 
-[`jigyll`](https://src.r2ware.dev/reid/jigyll), the Go implementation of Jekyll.
+Run from `docs/`:
 
 ```sh
-jigyll build     # build to _site/
+just build       # build to _site/
 jigyll serve     # build + watch + serve at http://127.0.0.1:4000
+just deploy      # build, revise CDN assets, and publish with Takeoff
 ```
-
-## Optional
-
-Build and serve many sites with [servd](https://github.com/reidransom/servd).
-
-Rev and sync static assets to CDN with [cdnware](https://github.com/reidransom/cdnware).

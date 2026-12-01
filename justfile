@@ -48,8 +48,8 @@ docs: build
     ./{{binary}} serve -s docs
 
 # build the documentation site (docs/) into docs/_site
-docs-build: build
-    ./{{binary}} build -s docs
+docs-build:
+    just docs/build
 
 # build a site with the pinned GitHub Pages environment
 pages-build repo destination="":

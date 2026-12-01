@@ -1,0 +1,9 @@
+[takeoff.default]
+url = "https://r2ware.dev/"
+site = "jigyll"
+directory = "./_site"
+cdn_base_url = "https://cdn.r2ware.dev/jigyll/prod/assets-rev/"
+
+[cdnware]
+src = "assets"
+dest = "assets-rev"
