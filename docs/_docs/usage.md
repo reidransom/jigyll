@@ -10,6 +10,7 @@ Jigyll's CLI mirrors Jekyll's most-used commands:
 jigyll new ./my-site # create a blank site
 jigyll build         # build the site in the current directory into _site
 jigyll serve         # serve at http://localhost:4000; reload on changes
+jigyll status        # check whether this site's preview is serving
 jigyll clean         # remove the generated _site directory
 jigyll help          # list commands
 jigyll help build    # help for a specific command
@@ -89,6 +90,19 @@ locally; for example, `curl http://127.0.0.1:4000/project/llms.txt`. Keep the
 configured public `url` and `baseurl` for canonical citations. Localized projects
 likewise serve one aggregate index and actual locale companions from a completed
 generation; their disk builds use staged project promotion.
+
+## `status`
+
+Checks whether `jigyll serve` is answering for the selected site. Use the same
+`--source`, `--config`, `--host`, and `--port` as `serve`. For example:
+
+```sh
+jigyll status -s docs -P 4100
+```
+
+Exits successfully if this site's preview answers or nothing is listening.
+Exits nonzero if the listener can't be identified as this site's Jigyll or
+the probe fails. `status` does not start the server or render any pages.
 
 ## Jigyll-only commands
 

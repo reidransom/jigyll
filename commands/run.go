@@ -48,6 +48,8 @@ func run(cmd string) error { // nolint: gocyclo
 		return pluginsCommand()
 	case versionCmd.FullCommand():
 		return versionCommand()
+	case statusCmd.FullCommand():
+		return statusCommand()
 	}
 
 	site, err := loadSite(*source, options)

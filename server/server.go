@@ -17,6 +17,7 @@ import (
 
 	"github.com/pkg/browser"
 	"github.com/reidransom/jigyll/config"
+	"github.com/reidransom/jigyll/internal/servestatus"
 	"github.com/reidransom/jigyll/site"
 	"github.com/reidransom/liquid"
 )
@@ -40,6 +41,10 @@ func (s *Server) Run(open bool, logger func(label, value string)) error {
 	}
 	s.setServingURL()
 	cfg := s.currentConfig()
+	handler, err := servestatus.Wrap(s.routes(), s.Site.SourceDir())
+	if err != nil {
+		return err
+	}
 	address := net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port))
 	listener, err := net.Listen("tcp", address)
 	if err != nil {
@@ -60,12 +65,16 @@ func (s *Server) Run(open bool, logger func(label, value string)) error {
 			fmt.Println("Error opening page:", err)
 		}
 	}
-	return s.Serve(listener)
+	return s.serve(listener, handler)
 }
 
 // Serve serves the site and its watch-mode LiveReload endpoints on listener.
 // Closing listener stops the HTTP server and releases all LiveReload connections.
 func (s *Server) Serve(listener net.Listener) error {
+	return s.serve(listener, s.routes())
+}
+
+func (s *Server) serve(listener net.Listener, handler http.Handler) error {
 	if listener == nil {
 		return errors.New("serve requires a listener")
 	}
@@ -81,7 +90,7 @@ func (s *Server) Serve(listener net.Listener) error {
 		defer s.stopLiveReloader()
 	}
 
-	return (&http.Server{Handler: s.routes()}).Serve(listener)
+	return (&http.Server{Handler: handler}).Serve(listener)
 }
 
 func (s *Server) ensureLocalizedProject() error {

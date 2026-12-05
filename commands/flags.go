@@ -36,6 +36,10 @@ func init() {
 	app.Flag("force_polling", "Force watch to use polling").BoolVar(&options.ForcePolling)
 	app.Flag("follow-directory-symlinks", "Follow directory symlinks in site sources").BoolVar(&options.FollowDirectorySymlinks)
 
+	for _, cmd := range []*kingpin.CmdClause{serve, statusCmd} {
+		cmd.Flag("host", "Server host").Short('H').Action(stringVar("host", &options.Host)).String()
+		cmd.Flag("port", "Server port").Short('P').Action(intVar("port", &options.Port)).Int()
+	}
 	// --watch has different defaults for build and serve
 	watchText := "Watch for changes and rebuild"
 	build.Flag("watch", watchText).Short('w').BoolVar(&options.Watch)
