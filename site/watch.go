@@ -88,11 +88,9 @@ func (s *Site) makeEventWatcher(ctx context.Context) (<-chan FilesEvent, error) 
 	if err != nil {
 		return nil, err
 	}
-	for dir := range dirs {
-		if err := w.Add(dir); err != nil {
-			w.Close()
-			return nil, err
-		}
+	if err := addEventWatches(w, dirs); err != nil {
+		w.Close()
+		return nil, err
 	}
 	changes := make(chan FilesEvent, 100)
 	go func() {
@@ -127,6 +125,15 @@ func (s *Site) makeEventWatcher(ctx context.Context) (<-chan FilesEvent, error) 
 		}
 	}()
 	return changes, nil
+}
+
+func addEventWatches(w *fsnotify.Watcher, dirs map[string]bool) error {
+	for dir := range dirs {
+		if err := w.Add(dir); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Site) watchEventChange(inventory *watchInventory, event fsnotify.Event) (FilesEvent, bool) {

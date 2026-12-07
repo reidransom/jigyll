@@ -3,9 +3,16 @@
 
 ## Unreleased
 
+## 1.16.0 (Dec 7, 2026)
+
 ### New
 * Expose engine-owned `raw_content` on page template objects, retaining
   unconverted body text independently of Liquid evaluation and HTML rendering.
+* Add CLI commands to manage background previews and inspect preview status.
+
+### Improved
+* Add recipes to build and deploy the documentation site. Pin its Docside theme
+  for hosted builds and default to the ice color theme.
 
 ## 1.15.2 (Nov 9, 2026)
 
