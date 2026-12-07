@@ -25,7 +25,7 @@ func TestPollingLinkedContentAndRecovery(t *testing.T) {
 	s := New(config.Flags{})
 	s.cfg.Source = source
 	s.cfg.FollowDirectorySymlinks = true
-	changes, err := s.makePollingWatcher()
+	changes, err := s.makePollingWatcher(t.Context())
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(filepath.Join(a, "note.md"), []byte("updated old"), 0644))
 	waitPoll(t, changes, func(e FilesEvent) bool { return containsPath(e.Paths, filepath.Join("notes", "note.md")) })

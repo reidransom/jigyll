@@ -1,10 +1,12 @@
 package commands
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
 	"runtime/pprof"
+	"strings"
 
 	kingpin "github.com/alecthomas/kingpin/v2"
 	"github.com/reidransom/jigyll/config"
@@ -28,10 +30,28 @@ func ParseAndRun(args []string) error {
 		options.Verbose = &verbose
 	}
 	options.ConfigFiles = configFiles
-	return run(cmd)
+	var launch previewLaunch
+	if cmd == upCmd.FullCommand() {
+		value := os.Getenv(previewLaunchEnv)
+		if value == "" {
+			return upCommand(args)
+		}
+		var ok bool
+		launch.id, launch.logPath, ok = strings.Cut(value, ":")
+		if !ok || launch.id == "" || launch.logPath == "" {
+			return errors.New("invalid preview launch metadata")
+		}
+		// The detached child replays the original arguments, then uses serve's
+		// normal startup path without exposing the launch metadata to plugins.
+		if err := os.Unsetenv(previewLaunchEnv); err != nil {
+			return err
+		}
+		cmd = serve.FullCommand()
+	}
+	return run(cmd, launch)
 }
 
-func run(cmd string) error { // nolint: gocyclo
+func run(cmd string, launch previewLaunch) error { // nolint: gocyclo
 	// dispatcher gets to ignore cyclo threshold ^
 	if profile || cmd == benchmark.FullCommand() {
 		defer setupProfiling()()
@@ -50,6 +70,10 @@ func run(cmd string) error { // nolint: gocyclo
 		return versionCommand()
 	case statusCmd.FullCommand():
 		return statusCommand()
+	case downCmd.FullCommand():
+		return downCommand()
+	case logsCmd.FullCommand():
+		return logsCommand()
 	}
 
 	site, err := loadSite(*source, options)
@@ -74,7 +98,7 @@ func run(cmd string) error { // nolint: gocyclo
 	case routes.FullCommand():
 		return routesCommand(site)
 	case serve.FullCommand():
-		return serveCommand(site)
+		return serveCommand(site, launch)
 	case variables.FullCommand():
 		return variablesCommand(site)
 	default:

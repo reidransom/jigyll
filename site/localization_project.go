@@ -2,6 +2,7 @@ package site
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"io"
 	"os"
@@ -115,6 +116,11 @@ func (p *LocalizedProject) Config() *config.Config {
 // RebuildDevelopment materializes a development snapshot.
 func (p *LocalizedProject) WatchFiles() (<-chan FilesEvent, error) {
 	return p.project.base.WatchFiles()
+}
+
+// WatchFilesContext observes the project source until the context is canceled.
+func (p *LocalizedProject) WatchFilesContext(ctx context.Context) (<-chan FilesEvent, error) {
+	return p.project.base.WatchFilesContext(ctx)
 }
 
 // Rebuild reads a fresh project and publishes a complete replacement

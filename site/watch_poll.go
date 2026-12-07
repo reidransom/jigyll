@@ -1,6 +1,7 @@
 package site
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -88,7 +89,7 @@ func diffPollSnapshots(old, next pollSnapshot) FilesEvent {
 	return event
 }
 
-func (s *Site) makePollingWatcher() (<-chan FilesEvent, error) {
+func (s *Site) makePollingWatcher(ctx context.Context) (<-chan FilesEvent, error) {
 	previous, err := s.pollSnapshot()
 	if err != nil {
 		return nil, err
@@ -96,15 +97,24 @@ func (s *Site) makePollingWatcher() (<-chan FilesEvent, error) {
 	changes := make(chan FilesEvent, 100)
 	go func() {
 		ticker := time.NewTicker(250 * time.Millisecond)
-		defer ticker.Stop()
 		defer close(changes)
+		defer ticker.Stop()
 		failed := false
-		for range ticker.C {
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+			}
 			next, err := s.pollSnapshot()
 			if err != nil {
 				if !failed {
 					fmt.Fprintf(os.Stderr, "error refreshing source watches: %v\n", err)
-					changes <- FilesEvent{Topology: true}
+					select {
+					case changes <- FilesEvent{Topology: true}:
+					case <-ctx.Done():
+						return
+					}
 					failed = true
 				}
 				continue
@@ -116,7 +126,11 @@ func (s *Site) makePollingWatcher() (<-chan FilesEvent, error) {
 			}
 			previous = next
 			if event.Topology || len(event.Paths) > 0 {
-				changes <- event
+				select {
+				case changes <- event:
+				case <-ctx.Done():
+					return
+				}
 			}
 		}
 	}()

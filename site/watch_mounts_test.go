@@ -25,7 +25,7 @@ func TestEventWatcherLinkedAliasesAndRetarget(t *testing.T) {
 	s := New(config.Flags{FollowDirectorySymlinks: true})
 	s.cfg.Source = source
 	s.cfg.FollowDirectorySymlinks = true
-	changes, err := s.makeEventWatcher()
+	changes, err := s.makeEventWatcher(t.Context())
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(file, []byte("two"), 0644))
 	deadline := time.After(3 * time.Second)

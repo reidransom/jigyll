@@ -29,7 +29,12 @@ func waitForLiveReloadConnection(t *testing.T, server *Server) {
 		transport := server.currentLiveReloader()
 		transport.mu.RLock()
 		defer transport.mu.RUnlock()
-		return len(transport.connections) == 1
+		for _, ready := range transport.connections {
+			if ready {
+				return true
+			}
+		}
+		return false
 	}, time.Second, time.Millisecond)
 }
 

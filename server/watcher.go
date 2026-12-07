@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"fmt"
 	"mime"
 	"os"
@@ -14,7 +15,7 @@ import (
 // watchReload observes one source watcher. Localized projects use a
 // single-flight consumer so watch events cannot start concurrent development
 // snapshot rebuilds.
-func (s *Server) watchReload() error {
+func (s *Server) watchReload(ctx context.Context) (<-chan struct{}, error) {
 	s.m.RLock()
 	project := s.project
 	base := s.Site
@@ -24,32 +25,36 @@ func (s *Server) watchReload() error {
 		err     error
 	)
 	if project != nil {
-		changes, err = project.WatchFiles()
+		changes, err = project.WatchFilesContext(ctx)
 	} else {
-		changes, err = base.WatchFiles()
+		changes, err = base.WatchFilesContext(ctx)
 	}
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if project != nil {
-		go s.watchLocalizedReloads(changes)
-		return nil
+	done := make(chan struct{})
+	reload := func(change site.FilesEvent) bool {
+		return ctx.Err() == nil && s.reload(change)
 	}
 	go func() {
+		defer close(done)
+		if project != nil {
+			runLocalizedWatchReloads(changes, reload, func(change site.FilesEvent) {
+				s.liveReloadBatch(change).Deliver()
+			})
+			return
+		}
 		for change := range changes {
+			if ctx.Err() != nil {
+				continue
+			}
 			batch := s.liveReloadBatch(change)
-			if s.reload(change) {
+			if reload(change) {
 				batch.Deliver()
 			}
 		}
 	}()
-	return nil
-}
-
-func (s *Server) watchLocalizedReloads(changes <-chan site.FilesEvent) {
-	runLocalizedWatchReloads(changes, s.reload, func(change site.FilesEvent) {
-		s.liveReloadBatch(change).Deliver()
-	})
+	return done, nil
 }
 
 type localizedReloadResult struct {

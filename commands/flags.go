@@ -36,12 +36,15 @@ func init() {
 	app.Flag("force_polling", "Force watch to use polling").BoolVar(&options.ForcePolling)
 	app.Flag("follow-directory-symlinks", "Follow directory symlinks in site sources").BoolVar(&options.FollowDirectorySymlinks)
 
-	for _, cmd := range []*kingpin.CmdClause{serve, statusCmd} {
+	for _, cmd := range []*kingpin.CmdClause{serve, statusCmd, upCmd, downCmd, logsCmd} {
 		cmd.Flag("host", "Server host").Short('H').Action(stringVar("host", &options.Host)).String()
 		cmd.Flag("port", "Server port").Short('P').Action(intVar("port", &options.Port)).Int()
 	}
 	// --watch has different defaults for build and serve
 	watchText := "Watch for changes and rebuild"
 	build.Flag("watch", watchText).Short('w').BoolVar(&options.Watch)
-	serve.Flag("watch", watchText).Short('w').Default("true").BoolVar(&options.Watch)
+	for _, cmd := range []*kingpin.CmdClause{serve, upCmd} {
+		cmd.Flag("watch", watchText).Short('w').Default("true").BoolVar(&options.Watch)
+		cmd.Flag("open-url", "Launch your site in a browser").Short('o').BoolVar(&open)
+	}
 }

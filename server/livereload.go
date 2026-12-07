@@ -60,12 +60,12 @@ func NewLiveReloadInjector(w io.Writer) io.Writer {
 
 type liveReloadTransport struct {
 	mu          sync.RWMutex
-	connections map[*liveReloadConnection]struct{}
+	connections map[*liveReloadConnection]bool // false until the handshake completes
 	isClosed    bool
 }
 
 func newLiveReloadTransport() *liveReloadTransport {
-	return &liveReloadTransport{connections: make(map[*liveReloadConnection]struct{})}
+	return &liveReloadTransport{connections: make(map[*liveReloadConnection]bool)}
 }
 
 func (t *liveReloadTransport) closed() bool {
@@ -91,18 +91,6 @@ func (t *liveReloadTransport) ServeWebSocket(rw http.ResponseWriter, r *http.Req
 		return
 	}
 
-	connection.SetReadLimit(1 << 20)
-	if err := connection.WriteJSON(liveReloadHello{Command: "hello", Protocols: liveReloadProtocols, ServerName: lrserver.DefaultName}); err != nil {
-		_ = connection.Close()
-		return
-	}
-
-	var hello liveReloadClientHello
-	if err := connection.ReadJSON(&hello); err != nil || !validLiveReloadHello(hello) {
-		_ = connection.Close()
-		return
-	}
-
 	client := &liveReloadConnection{
 		connection: connection,
 		transport:  t,
@@ -113,6 +101,24 @@ func (t *liveReloadTransport) ServeWebSocket(rw http.ResponseWriter, r *http.Req
 		_ = connection.Close()
 		return
 	}
+
+	connection.SetReadLimit(1 << 20)
+	if err := connection.WriteJSON(liveReloadHello{Command: "hello", Protocols: liveReloadProtocols, ServerName: lrserver.DefaultName}); err != nil {
+		client.close()
+		return
+	}
+
+	var hello liveReloadClientHello
+	if err := connection.ReadJSON(&hello); err != nil || !validLiveReloadHello(hello) {
+		client.close()
+		return
+	}
+
+	t.mu.Lock()
+	if !t.isClosed {
+		t.connections[client] = true
+	}
+	t.mu.Unlock()
 	go client.read()
 	go client.write()
 }
@@ -123,7 +129,7 @@ func (t *liveReloadTransport) add(connection *liveReloadConnection) bool {
 	if t.isClosed {
 		return false
 	}
-	t.connections[connection] = struct{}{}
+	t.connections[connection] = false
 	return true
 }
 
@@ -159,8 +165,10 @@ func (t *liveReloadTransport) broadcast(message interface{}) {
 		return
 	}
 	connections := make([]*liveReloadConnection, 0, len(t.connections))
-	for connection := range t.connections {
-		connections = append(connections, connection)
+	for connection, ready := range t.connections {
+		if ready {
+			connections = append(connections, connection)
+		}
 	}
 	t.mu.RUnlock()
 

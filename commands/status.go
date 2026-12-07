@@ -15,14 +15,20 @@ import (
 
 var statusCmd = app.Command("status", "Check whether this site's preview is serving")
 
-func statusCommand() error {
+const previewProbeTimeout = time.Second
+
+func previewTarget() (*servestatus.Target, error) {
 	cfg := config.Default()
 	if err := cfg.FromDirectory(*source, options.ConfigFiles); err != nil {
-		return err
+		return nil, err
 	}
 	cfg.ApplyFlags(options)
-	if cfg.Port == 0 {
-		return errors.New("status requires a nonzero port; pass --port with the server's bound port")
+	return targetFromConfig(&cfg)
+}
+
+func targetFromConfig(cfg *config.Config) (*servestatus.Target, error) {
+	if cfg.Port < 1 || cfg.Port > 65535 {
+		return nil, errors.New("preview port must be between 1 and 65535")
 	}
 
 	host := cfg.Host
@@ -33,17 +39,24 @@ func statusCommand() error {
 		host = "::1"
 	}
 	address := url.URL{Scheme: "http", Host: net.JoinHostPort(host, strconv.Itoa(cfg.Port))}
-	origin := address.String()
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	return servestatus.NewTarget(address.String(), cfg.Source)
+}
+
+func statusCommand() error {
+	target, err := previewTarget()
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), previewProbeTimeout)
 	defer cancel()
-	serving, err := servestatus.Probe(ctx, origin, cfg.Source)
+	serving, err := target.Probe(ctx, "")
 	if err != nil {
 		return err
 	}
 	if serving {
-		fmt.Printf("Serving at %s/\n", origin)
+		fmt.Printf("Serving at %s/\n", target.Origin)
 	} else {
-		fmt.Printf("Not listening at %s/\n", origin)
+		fmt.Printf("Not listening at %s/\n", target.Origin)
 	}
 	return nil
 }

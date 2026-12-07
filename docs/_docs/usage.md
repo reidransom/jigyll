@@ -10,7 +10,10 @@ Jigyll's CLI mirrors Jekyll's most-used commands:
 jigyll new ./my-site # create a blank site
 jigyll build         # build the site in the current directory into _site
 jigyll serve         # serve at http://localhost:4000; reload on changes
+jigyll up            # start the preview in the background
 jigyll status        # check whether this site's preview is serving
+jigyll logs          # follow this site's background preview log
+jigyll down          # stop this site's background preview
 jigyll clean         # remove the generated _site directory
 jigyll help          # list commands
 jigyll help build    # help for a specific command
@@ -90,6 +93,49 @@ locally; for example, `curl http://127.0.0.1:4000/project/llms.txt`. Keep the
 configured public `url` and `baseurl` for canonical citations. Localized projects
 likewise serve one aggregate index and actual locale companions from a completed
 generation; their disk builds use staged project promotion.
+
+## `up`
+
+Starts `serve` in the background with the same flags and waits up to 30 seconds
+for the new preview to answer over HTTP. If this site's preview is already
+serving at that address, `up` prints its URL and leaves it alone. If another
+service occupies the address, `up` fails without stopping it.
+
+```sh
+jigyll up -s docs -P 4100
+```
+
+For a new launch, `up` prints the URL and the path to its log. Startup errors
+also include the log path. Use `serve` instead when you want foreground output
+and Ctrl-C to stop the preview.
+
+## `logs`
+
+Prints the active background launch's log from the beginning, then follows
+new output. Use the same `--source`, `--config`, `--host`, and `--port` as `up`:
+
+```sh
+jigyll logs -s docs -P 4100
+```
+
+Ctrl-C stops following without stopping the preview. `logs` keeps following
+the same file until detached; rerun it after a restart to follow the new
+launch. If no managed preview is running, it exits nonzero. For a failed
+launch, use the log path printed by `up`.
+
+## `down`
+
+Gracefully stops the background preview started by `up`. Pass the same
+`--source`, `--config`, `--host`, and `--port` as you did to `up`:
+
+```sh
+jigyll down -s docs -P 4100
+```
+
+If no managed preview is running, `down` succeeds without changing anything.
+It leaves foreground `serve` sessions and other listeners alone. If the
+managed preview doesn't confirm shutdown before the deadline, `down` exits
+nonzero.
 
 ## `status`
 

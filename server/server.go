@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"html"
@@ -14,6 +15,7 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 
 	"github.com/pkg/browser"
 	"github.com/reidransom/jigyll/config"
@@ -29,19 +31,29 @@ type Server struct {
 	project     *site.LocalizedProject
 	liveReload  *liveReloadTransport
 	errorOutput io.Writer
+	// PreviewLaunchID lets up distinguish this process from another preview.
+	PreviewLaunchID string
 }
 
 // Run starts a server on the address configured for the site.
 func (s *Server) Run(open bool, logger func(label, value string)) error {
+	return s.RunContext(context.Background(), open, logger)
+}
+
+// RunContext runs the preview until ctx is canceled, then drains HTTP and stops watching.
+func (s *Server) RunContext(ctx context.Context, open bool, logger func(label, value string)) error {
 	if s.Site == nil {
 		return errors.New("serve requires a site")
 	}
 	if err := s.ensureLocalizedProject(); err != nil {
 		return err
 	}
+	if ctx.Err() != nil {
+		return nil
+	}
 	s.setServingURL()
 	cfg := s.currentConfig()
-	handler, err := servestatus.Wrap(s.routes(), s.Site.SourceDir())
+	handler, err := servestatus.Wrap(s.routes(), s.Site.SourceDir(), s.PreviewLaunchID)
 	if err != nil {
 		return err
 	}
@@ -51,11 +63,16 @@ func (s *Server) Run(open bool, logger func(label, value string)) error {
 		return err
 	}
 	defer listener.Close()
+	watchCtx, stopWatch := context.WithCancel(ctx)
+	defer stopWatch()
+	var watchDone <-chan struct{}
 
 	logger("Server address:", "http://"+address+"/")
 	if cfg.Watch {
 		s.startLiveReloader()
-		if err := s.watchReload(); err != nil {
+		watchDone, err = s.watchReload(watchCtx)
+		if err != nil {
+			s.stopLiveReloader()
 			return err
 		}
 	}
@@ -65,16 +82,39 @@ func (s *Server) Run(open bool, logger func(label, value string)) error {
 			fmt.Println("Error opening page:", err)
 		}
 	}
-	return s.serve(listener, handler)
+	return s.servePreview(ctx, listener, handler, stopWatch, watchDone)
+}
+
+func (s *Server) servePreview(ctx context.Context, listener net.Listener, handler http.Handler, stopWatch context.CancelFunc, watchDone <-chan struct{}) error {
+	httpServer := &http.Server{Handler: handler}
+	served := make(chan error, 1)
+	go func() { served <- httpServer.Serve(listener) }()
+
+	var serveErr error
+	select {
+	case serveErr = <-served:
+	case <-ctx.Done():
+	}
+	stopWatch()
+	s.stopLiveReloader() // HTTP Shutdown does not close upgraded connections.
+	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := httpServer.Shutdown(shutdown); err != nil {
+		return fmt.Errorf("draining preview HTTP: %w", err)
+	}
+	if watchDone != nil {
+		select {
+		case <-watchDone:
+		case <-shutdown.Done():
+			return fmt.Errorf("stopping preview watcher: %w", shutdown.Err())
+		}
+	}
+	return serveErr
 }
 
 // Serve serves the site and its watch-mode LiveReload endpoints on listener.
 // Closing listener stops the HTTP server and releases all LiveReload connections.
 func (s *Server) Serve(listener net.Listener) error {
-	return s.serve(listener, s.routes())
-}
-
-func (s *Server) serve(listener net.Listener, handler http.Handler) error {
 	if listener == nil {
 		return errors.New("serve requires a listener")
 	}
@@ -90,7 +130,7 @@ func (s *Server) serve(listener net.Listener, handler http.Handler) error {
 		defer s.stopLiveReloader()
 	}
 
-	return (&http.Server{Handler: handler}).Serve(listener)
+	return (&http.Server{Handler: s.routes()}).Serve(listener)
 }
 
 func (s *Server) ensureLocalizedProject() error {

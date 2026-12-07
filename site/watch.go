@@ -1,6 +1,7 @@
 package site
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"time"
@@ -24,7 +25,12 @@ func (e FilesEvent) String() string {
 
 // WatchFiles returns a channel that receives FilesEvent on changes within the site directory.
 func (s *Site) WatchFiles() (<-chan FilesEvent, error) {
-	changes, err := s.makeFileWatcher()
+	return s.WatchFilesContext(context.Background())
+}
+
+// WatchFilesContext closes its output when the context is canceled and the watcher stops.
+func (s *Site) WatchFilesContext(ctx context.Context) (<-chan FilesEvent, error) {
+	changes, err := s.makeFileWatcher(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -33,23 +39,30 @@ func (s *Site) WatchFiles() (<-chan FilesEvent, error) {
 		filesets  = make(chan FilesEvent)
 	)
 	go func() {
+		defer close(filesets)
 		for change := range debounced {
+			if ctx.Err() != nil {
+				continue
+			}
 			change.Paths = s.affectsBuildFilter(change.Paths)
 			if len(change.Paths) > 0 || change.Topology {
 				change.Time = time.Now()
-				filesets <- change
+				select {
+				case filesets <- change:
+				case <-ctx.Done():
+				}
 			}
 		}
 	}()
 	return filesets, nil
 }
 
-func (s *Site) makeFileWatcher() (<-chan FilesEvent, error) {
+func (s *Site) makeFileWatcher(ctx context.Context) (<-chan FilesEvent, error) {
 	if _, err := s.scanWatchInventory(); err != nil {
 		return nil, err
 	}
 	if !s.cfg.ForcePolling {
-		changes, err := s.makeEventWatcher()
+		changes, err := s.makeEventWatcher(ctx)
 		if err == nil {
 			return changes, nil
 		}
@@ -57,12 +70,12 @@ func (s *Site) makeFileWatcher() (<-chan FilesEvent, error) {
 			fmt.Fprintf(os.Stderr, "Event watcher unavailable (%v), using polling watcher\n", err)
 		}
 	}
-	return s.makePollingWatcher()
+	return s.makePollingWatcher(ctx)
 }
 
 // makeEventWatcher registers each reachable physical directory once and
 // translates events back to every logical path that names it.
-func (s *Site) makeEventWatcher() (<-chan FilesEvent, error) {
+func (s *Site) makeEventWatcher(ctx context.Context) (<-chan FilesEvent, error) {
 	inventory, err := s.scanWatchInventory()
 	if err != nil {
 		return nil, err
@@ -83,10 +96,12 @@ func (s *Site) makeEventWatcher() (<-chan FilesEvent, error) {
 	}
 	changes := make(chan FilesEvent, 100)
 	go func() {
-		defer w.Close()
 		defer close(changes)
+		defer w.Close()
 		for {
 			select {
+			case <-ctx.Done():
+				return
 			case event, ok := <-w.Events:
 				if !ok {
 					return
@@ -98,7 +113,11 @@ func (s *Site) makeEventWatcher() (<-chan FilesEvent, error) {
 				if change.Topology {
 					dirs, inventory = s.refreshEventWatches(w, dirs, inventory)
 				}
-				changes <- change
+				select {
+				case changes <- change:
+				case <-ctx.Done():
+					return
+				}
 			case err, ok := <-w.Errors:
 				if !ok {
 					return

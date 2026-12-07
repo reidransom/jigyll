@@ -16,7 +16,7 @@ func TestProbeIdentifiesSiteWithoutRendering(t *testing.T) {
 	source := t.TempDir()
 	handler, err := Wrap(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "render failed", http.StatusInternalServerError)
-	}), source)
+	}), source, "")
 	require.NoError(t, err)
 	preview := httptest.NewServer(handler)
 	defer preview.Close()
@@ -26,11 +26,15 @@ func TestProbeIdentifiesSiteWithoutRendering(t *testing.T) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	serving, err := Probe(ctx, preview.URL, alias)
+	target, err := NewTarget(preview.URL, alias)
+	require.NoError(t, err)
+	serving, err := target.Probe(ctx, "")
 	require.NoError(t, err)
 	require.True(t, serving)
 
-	serving, err = Probe(ctx, preview.URL, t.TempDir())
+	target, err = NewTarget(preview.URL, t.TempDir())
+	require.NoError(t, err)
+	serving, err = target.Probe(ctx, "")
 	require.ErrorContains(t, err, "cannot verify this site's Jigyll")
 	require.False(t, serving)
 
@@ -38,7 +42,30 @@ func TestProbeIdentifiesSiteWithoutRendering(t *testing.T) {
 		http.Redirect(w, r, preview.URL+r.URL.Path, http.StatusTemporaryRedirect)
 	}))
 	defer redirect.Close()
-	serving, err = Probe(ctx, redirect.URL, source)
+	target, err = NewTarget(redirect.URL, source)
+	require.NoError(t, err)
+	serving, err = target.Probe(ctx, "")
+	require.ErrorContains(t, err, "cannot verify this site's Jigyll")
+	require.False(t, serving)
+}
+
+func TestProbeRequiresMatchingLaunch(t *testing.T) {
+	source := t.TempDir()
+	handler, err := Wrap(http.NotFoundHandler(), source, "launch-A")
+	require.NoError(t, err)
+	preview := httptest.NewServer(handler)
+	defer preview.Close()
+	target, err := NewTarget(preview.URL, source)
+	require.NoError(t, err)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+
+	for _, launchID := range []string{"", "launch-A"} {
+		serving, err := target.Probe(ctx, launchID)
+		require.NoError(t, err)
+		require.True(t, serving)
+	}
+	serving, err := target.Probe(ctx, "launch-B")
 	require.ErrorContains(t, err, "cannot verify this site's Jigyll")
 	require.False(t, serving)
 }
@@ -48,9 +75,11 @@ func TestProbeTimesOutWhenListenerDoesNotRespond(t *testing.T) {
 		<-r.Context().Done()
 	}))
 	defer preview.Close()
+	target, err := NewTarget(preview.URL, t.TempDir())
+	require.NoError(t, err)
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
-	serving, err := Probe(ctx, preview.URL, t.TempDir())
+	serving, err := target.Probe(ctx, "")
 	require.ErrorIs(t, err, context.DeadlineExceeded)
 	require.False(t, serving)
 }

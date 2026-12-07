@@ -1,6 +1,7 @@
 package site
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -25,6 +26,26 @@ func TestDebounceEventsKeepsTopology(t *testing.T) {
 	close(input)
 }
 
+func TestWatchFilesContextClosesOnCancel(t *testing.T) {
+	for name, poll := range map[string]bool{"native": false, "polling": true} {
+		t.Run(name, func(t *testing.T) {
+			s := New(config.Flags{ForcePolling: poll})
+			s.cfg.Source = t.TempDir()
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			changes, err := s.WatchFilesContext(ctx)
+			require.NoError(t, err)
+			cancel()
+			select {
+			case _, open := <-changes:
+				require.False(t, open)
+			case <-time.After(time.Second):
+				t.Fatal("watcher did not stop after cancellation")
+			}
+		})
+	}
+}
+
 func TestEventWatcher_SubdirectoryChanges(t *testing.T) {
 	// Create a temp site directory with a subdirectory
 	dir := t.TempDir()
@@ -38,7 +59,7 @@ func TestEventWatcher_SubdirectoryChanges(t *testing.T) {
 	s := New(config.Flags{})
 	s.cfg.Source = dir
 
-	filenames, err := s.makeEventWatcher()
+	filenames, err := s.makeEventWatcher(t.Context())
 	require.NoError(t, err)
 
 	// Give the watcher time to start
