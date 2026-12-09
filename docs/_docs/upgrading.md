@@ -31,8 +31,7 @@ Check what you're running with:
 jigyll version
 ```
 
-Release notes are published on the [Forgejo releases
-page](https://src.r2ware.dev/reid/jigyll/releases).
+Find release notes on [GitHub Releases](https://github.com/reidransom/jigyll/releases).
 
 ## Upgrading from Jekyll
 

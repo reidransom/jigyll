@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: github-release-mirror
+  group: github-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -37,14 +37,13 @@ jobs:
           echo "$RUNNER_TEMP/dart-sass" >> "$GITHUB_PATH"
 
       - name: Make release
-        id: publish
         uses: goreleaser/goreleaser-action@v6
         with:
           version: '~> v2'
           # Manual dispatch validates every archive without creating a release.
           args: ${{ github.event_name == 'workflow_dispatch' && 'release --snapshot --clean' || 'release --clean' }}
         env:
-          GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Publish Homebrew and Scoop manifests to GitHub
         if: github.event_name == 'push'
@@ -52,11 +51,3 @@ jobs:
         env:
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
           SCOOP_BUCKET_GITHUB_TOKEN: ${{ secrets.SCOOP_BUCKET_GITHUB_TOKEN }}
-
-      - name: Mirror release and assets to GitHub
-        if: ${{ !cancelled() && github.event_name == 'push' && steps.publish.outcome == 'success' }}
-        run: python3 scripts/mirror-github-releases.py --tag "$RELEASE_TAG"
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
-          GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
-          MIRROR_GITHUB_TOKEN: ${{ github.token }}

@@ -22,8 +22,9 @@ Install the latest release and make `jigyll` available globally with
 mise use --global github:reidransom/jigyll
 ```
 
-The mise GitHub backend reads the release mirror. Primary source and releases
-live on [Forgejo](https://src.r2ware.dev/reid/jigyll).
+The install script and mise download binaries from
+[GitHub Releases](https://github.com/reidransom/jigyll/releases). The source
+repository is on [Forgejo](https://src.r2ware.dev/reid/jigyll).
 
 ## Homebrew (macOS / Linux)
 

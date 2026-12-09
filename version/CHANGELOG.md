@@ -4,6 +4,8 @@
 ## Unreleased
 
 * Use dashes in release archive filenames, including `x86-64`.
+* Publish releases directly from GitHub Actions and fetch installer binaries
+  from GitHub Releases.
 
 ## 1.16.0 (Dec 7, 2026)
 

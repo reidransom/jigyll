@@ -266,9 +266,10 @@ and tests). For a minor or major release, create and push the chosen `vX.Y.Z`
 tag explicitly after the same review and checks.
 
 Mirrored `v*` tags trigger GitHub Actions in `.github/workflows/`. The workflows
-publish binaries, checksums, and release notes to
-[Forgejo Releases](https://src.r2ware.dev/reid/jigyll/releases), update the
-GitHub-hosted Homebrew tap and Scoop bucket, and publish Docker images.
+publish binaries, checksums, and release notes directly to
+[GitHub Releases](https://github.com/reidransom/jigyll/releases) using the
+workflow's automatic token, update the Homebrew tap and Scoop bucket, and
+publish Docker images.
 Manual dispatch runs build/lint checks, a GoReleaser snapshot, or a Docker build
 without publishing by default; `v*` tag pushes publish artifacts and images.
 To retry Docker publication for an existing release, dispatch `docker.yml` from
@@ -282,28 +283,11 @@ Enable Actions on the GitHub mirror and provision these repository secrets:
 
 | Secret | Purpose |
 | --- | --- |
-| `GITEA_TOKEN` | Forgejo token with write access to releases in `reid/jigyll`. |
 | `HOMEBREW_TAP_GITHUB_TOKEN` | GitHub token with contents write access to `reidransom/homebrew-tap`. |
 | `SCOOP_BUCKET_GITHUB_TOKEN` | GitHub token with contents write access to `reidransom/scoop-bucket`. |
 | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` | Docker Hub login and publishing token; provision both before Docker publishing. |
 
 Forgejo's native push mirror sends `main` and all tags to GitHub using a
 dedicated SSH deploy key. Its branch filter is `main`; do not add development
-branches or push source changes directly to GitHub. Existing historical GitHub
-branches and releases are retained, but GitHub is never the synchronization
-source. Issues and pull requests stay on Forgejo and are not mirrored.
-
-Git mirroring does not copy release notes or assets.
-`.github/workflows/mirror-releases.yml` runs hourly and on manual dispatch
-to reconcile published Forgejo releases, excluding drafts. To remove a GitHub
-release after deleting its Forgejo release, dispatch with `deleted_tag`.
-The publishing workflow mirrors a new release immediately; both workflows use
-GitHub's automatic token for release writes to the mirror. To run locally:
-
-```bash
-export GITEA_TOKEN="your-forgejo-token"
-export MIRROR_GITHUB_TOKEN="your-github-token"
-python3 scripts/mirror-github-releases.py --tag v1.15.0
-```
-
-Omit `--tag` to synchronize all published releases. Never commit either token.
+branches or push source changes directly to GitHub. Issues and pull requests
+stay on Forgejo and are not mirrored.
