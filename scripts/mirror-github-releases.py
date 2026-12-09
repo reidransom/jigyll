@@ -7,6 +7,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -25,12 +26,20 @@ def request(url, token, *, method="GET", data=None, headers=None, missing_ok=Fal
         data = json.dumps(data).encode()
         request_headers["Content-Type"] = "application/json"
     req = urllib.request.Request(url, data=data, headers=request_headers, method=method)
-    try:
-        return urllib.request.urlopen(req, timeout=120)
-    except urllib.error.HTTPError as error:
-        if missing_ok and error.code == 404:
-            return None
-        raise RuntimeError(f"{method} {url}: HTTP {error.code}") from error
+    for attempt in range(1, 4):
+        try:
+            return urllib.request.urlopen(req, timeout=120)
+        except urllib.error.HTTPError as error:
+            if missing_ok and error.code == 404:
+                return None
+            raise RuntimeError(f"{method} {url}: HTTP {error.code}") from error
+        except (urllib.error.URLError, TimeoutError) as error:
+            reason = error.reason if isinstance(error, urllib.error.URLError) else error
+            # Do not replay writes: the server may have applied them before timing out.
+            if method != "GET" or not isinstance(reason, TimeoutError) or attempt == 3:
+                raise RuntimeError(f"{method} {url}: {reason}") from error
+            print(f"{method} {url}: {reason}; retrying in {attempt}s", file=sys.stderr)
+            time.sleep(attempt)
 
 
 def api(url, token, **kwargs):

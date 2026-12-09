@@ -3,7 +3,6 @@
 
 ## Unreleased
 
-* Trigger a Dash build and dependency update PR after mirroring a stable release.
 * Use dashes in release archive filenames, including `x86-64`.
 
 ## 1.16.0 (Dec 7, 2026)

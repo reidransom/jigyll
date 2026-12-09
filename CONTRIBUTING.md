@@ -286,13 +286,6 @@ Enable Actions on the GitHub mirror and provision these repository secrets:
 | `HOMEBREW_TAP_GITHUB_TOKEN` | GitHub token with contents write access to `reidransom/homebrew-tap`. |
 | `SCOOP_BUCKET_GITHUB_TOKEN` | GitHub token with contents write access to `reidransom/scoop-bucket`. |
 | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` | Docker Hub login and publishing token; provision both before Docker publishing. |
-| `DASH_DISPATCH_TOKEN` | Forgejo `write:repository` token scoped to `reid/dash` for an account with Actions write access. |
-
-After the GitHub release assets are mirrored for a stable `vX.Y.Z` tag, the
-release job dispatches `bump-jigyll.yml` on Dash's `develop` branch. Dash
-builds with the updated dependency and opens a PR; it does not deploy.
-To retry without republishing Jigyll, dispatch that workflow in Dash with the
-original `jigyll_tag`.
 
 Forgejo's native push mirror sends `main` and all tags to GitHub using a
 dedicated SSH deploy key. Its branch filter is `main`; do not add development

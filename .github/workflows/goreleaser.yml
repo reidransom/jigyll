@@ -54,29 +54,9 @@ jobs:
           SCOOP_BUCKET_GITHUB_TOKEN: ${{ secrets.SCOOP_BUCKET_GITHUB_TOKEN }}
 
       - name: Mirror release and assets to GitHub
-        id: mirror
         if: ${{ !cancelled() && github.event_name == 'push' && steps.publish.outcome == 'success' }}
         run: python3 scripts/mirror-github-releases.py --tag "$RELEASE_TAG"
         env:
           RELEASE_TAG: ${{ github.ref_name }}
           GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
           MIRROR_GITHUB_TOKEN: ${{ github.token }}
-
-      - name: Trigger Dash build and Jigyll version bump
-        if: ${{ !cancelled() && steps.mirror.outcome == 'success' }}
-        shell: bash
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
-          DASH_DISPATCH_TOKEN: ${{ secrets.DASH_DISPATCH_TOKEN }}
-        run: |
-          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Skipping Dash: $RELEASE_TAG is not a stable release tag."
-            exit 0
-          fi
-          : "${DASH_DISPATCH_TOKEN:?Configure the Forgejo Dash dispatch token}"
-          jq -n --arg tag "$RELEASE_TAG" \
-            '{ref: "develop", inputs: {jigyll_tag: $tag}, return_run_info: true}' |
-            curl --fail-with-body --silent --show-error --max-time 30 \
-              --header @<(printf 'Authorization: token %s\n' "$DASH_DISPATCH_TOKEN") \
-              --header 'Content-Type: application/json' --data-binary @- \
-              https://src.r2ware.dev/api/v1/repos/reid/dash/actions/workflows/bump-jigyll.yml/dispatches
