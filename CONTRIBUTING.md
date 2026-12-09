@@ -43,7 +43,7 @@ GitHub-backed package managers working.
 Install package dependencies and development tools:
 
 ```bash
-just setup
+mise run setup
 ```
 
 [Install golangci-lint](https://golangci-lint.run/usage/install/#local-installation).
@@ -59,7 +59,7 @@ mise install github:sass/dart-sass@1.102.0
 ### Build and contribute
 
 ```bash
-just build
+mise run build
 ./jigyll version
 ```
 
@@ -71,8 +71,8 @@ GitHub Actions workflows live in `.github/workflows/`. CI runs on mirrored
 ### Test and Lint
 
 ```bash
-just test
-just lint
+mise run test
+mise run lint
 ```
 
 ### Debugging tools
@@ -90,20 +90,20 @@ jigyll -s path/to/site variables site.twitter.name  # print a specific site vari
 
 ### Benchmarks
 
-Use [`just perf`](docs/_docs/benchmarks.md) to compare this checkout with native
+Use [`mise run perf`](docs/_docs/benchmarks.md) to compare this checkout with native
 Ruby Jekyll. The linked page separates historical upstream Gojekyll tables from
 current measurements. Run the following commands from the repository root in Bash.
 
 #### Install and prepare outside timing
 
-Prerequisites on PATH: `just`, Git, Go (matching `go.mod`), `mise`, Cargo/Rust,
+Prerequisites on PATH: Git, Go (matching `go.mod`), `mise`, Cargo/Rust,
 `cc`, `pkg-config`, and Dart Sass **1.102.0** (installation above). Initial setup
 needs access to mise's precompiled Ruby distribution, RubyGems and Cargo's registry;
 native gems need the C toolchain. No root access or system Ruby replacement is
 required. Setup fails explicitly if a precompiled Ruby is unavailable.
 
 ```bash
-just perf-setup
+mise run perf-setup
 ```
 
 The verified pins are Ruby **3.4.7**, Bundler **2.6.9**, Jekyll **4.4.1**,
@@ -141,13 +141,13 @@ Sourcing `scripts/perf-env` selects these tools without installing anything:
 
 #### Run full builds
 
-Argument order is `just perf [site] [runs] [warmup] [profile]`. Defaults are
+Argument order is `mise run perf [site] [runs] [warmup] [profile]`. Defaults are
 `generated`, `10`, `2`, `default`. Runs must be positive; warmups may be zero.
 Quote site paths containing spaces.
 
 ```bash
-just perf
-just perf generated 10 2 all
+mise run perf
+mise run perf generated 10 2 all
 ```
 
 | Profile | Jigyll settings |
@@ -170,7 +170,7 @@ Replace the example path with your absolute site path:
 ```bash
 site="/absolute/path/to/site with spaces"
 scripts/perf-setup "$site"
-just perf "$site" 10 2 all
+mise run perf "$site" 10 2 all
 ```
 
 A site without either dependency file uses the generated baseline bundle.

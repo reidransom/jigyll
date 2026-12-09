@@ -3,6 +3,7 @@
 
 ## Unreleased
 
+* Run development and documentation tasks with mise instead of Just.
 * Use dashes in release archive filenames, including `x86-64`.
 * Publish releases directly from GitHub Actions and fetch installer binaries
   from GitHub Releases.

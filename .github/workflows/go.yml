@@ -23,20 +23,11 @@ jobs:
         go-version-file: go.mod
         cache: false
 
-    - name: Install just
-      run: |
-        curl --fail --silent --show-error --location https://just.systems/install.sh -o "$RUNNER_TEMP/install-just.sh"
-        bash "$RUNNER_TEMP/install-just.sh" --to "$RUNNER_TEMP/bin"
-        echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-
-    - name: Install SASS
-      run: |
-        curl --fail --silent --show-error --location https://github.com/sass/dart-sass/releases/download/1.102.0/dart-sass-1.102.0-linux-x64.tar.gz -o "$RUNNER_TEMP/dart-sass.tar.gz"
-        tar -xzf "$RUNNER_TEMP/dart-sass.tar.gz" -C "$RUNNER_TEMP"
-        echo "$RUNNER_TEMP/dart-sass" >> "$GITHUB_PATH"
+    - name: Install mise tools
+      uses: jdx/mise-action@v2
 
     - name: Build
-      run: just build
+      run: mise run build
 
     - name: Test
-      run: go test ./...
+      run: mise run test

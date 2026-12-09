@@ -30,20 +30,20 @@ mise use --global github:sass/dart-sass@1.102.0
 Then confirm the installation with `sass --version`. For other installation methods,
 see the official [Sass command-line installation instructions](https://sass-lang.com/install/#command-line).
 
-This project uses [just](https://github.com/casey/just) as a command runner. Run `just` to see available recipes:
+This project uses [mise](https://mise.jdx.dev/) as a task runner. Run `mise tasks` to list the available tasks:
 
 ```bash
-just build      # compile the binary
-just buildlinux # cross-compile for linux (amd64 + arm64)
-just clean      # remove build artifacts
-just deps       # list external transitive dependencies
-just imports    # list external direct imports
-just install    # install the binary
-just lint       # run linter
-just race       # compile a race-detector build
-just release    # bump patch version, tag, and push
-just setup      # install package dependencies and test tools
-just test       # run tests
+mise run build      # compile the binary
+mise run buildlinux # cross-compile for linux (amd64 + arm64)
+mise run clean      # remove build artifacts
+mise run deps       # list external transitive dependencies
+mise run imports    # list external direct imports
+mise run install    # install the binary
+mise run lint       # run linter
+mise run race       # compile a race-detector build
+mise run release    # bump patch version, tag, and push
+mise run setup      # install package dependencies and test tools
+mise run test       # run tests
 ```
 
 ## Upstream credit

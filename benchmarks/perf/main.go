@@ -287,7 +287,7 @@ func verifyManifest(source, output string) error {
 
 func validateManifestPolicy(m *manifest) error {
 	if m.Schema != 1 || m.Revision != "2" || !m.Future || m.Incremental || m.Timezone != "Etc/UTC" || m.Parameters.Posts < 0 || m.Parameters.Pages < 0 || m.Parameters.Includes != 10 || m.Parameters.Layouts != 4 {
-		return fmt.Errorf("unsupported or incomplete generated manifest policy/parameters; generate a new fixture with the current generator (for the default, explicitly move the old fixture aside then run just perf-setup)")
+		return fmt.Errorf("unsupported or incomplete generated manifest policy/parameters; generate a new fixture with the current generator (for the default, explicitly move the old fixture aside then run mise run perf-setup)")
 	}
 	return nil
 }

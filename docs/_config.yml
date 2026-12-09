@@ -105,5 +105,4 @@ exclude:
   - README.md
   - .servd.toml
   - AGENTS.md
-  - justfile
   - project.toml

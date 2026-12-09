@@ -1,2 +1,198 @@
 [tools]
 "github:sass/dart-sass" = "1.102.0"
+
+[tasks.test]
+description = "Run tests"
+run = "go test ./..."
+
+[tasks.setup]
+description = "Install package dependencies and test tools"
+run = "go get -t ./..."
+
+[tasks.perf-setup]
+description = "Install pinned native benchmark tools, locked gems, and the default fixture"
+run = "./scripts/perf-setup"
+
+[tasks.perf]
+description = "Compare fresh native full builds (setup is explicit and outside timing)"
+usage = '''
+arg "[site]" default="generated"
+arg "[runs]" default="10"
+arg "[warmup]" default="2"
+arg "[profile]" default="default"
+'''
+run = './scripts/perf "$usage_site" "$usage_runs" "$usage_warmup" "$usage_profile"'
+
+[tasks.imports]
+description = "List external direct imports"
+run = '''
+{% raw %}go list -f '{{join .Imports "\n"}}' ./... | grep -v $(go list -f '{{.ImportPath}}') | grep '\.' | sort -u{% endraw %}
+'''
+
+[tasks.deps]
+description = "List external transitive dependencies"
+run = '''
+{% raw %}go list -f '{{join .Deps "\n"}}' ./... | grep -v $(go list -f '{{.ImportPath}}') | grep '\.' | sort -u{% endraw %}
+'''
+
+[tasks.race]
+description = "Compile a race-detector build"
+run = '''
+version=$(git describe --tags --exact-match 2>/dev/null || git rev-parse --short HEAD)
+go build -race -ldflags "-X github.com/reidransom/jigyll/version.Version=$version -X github.com/reidransom/jigyll/version.BuildDate=$(date +%FT%T%z)" -o jigyll-race .
+'''
+
+[tasks.build]
+description = "Compile the binary"
+run = [
+  "go mod tidy",
+  '''
+version=$(git describe --tags --exact-match 2>/dev/null || git rev-parse --short HEAD)
+go build -ldflags "-X github.com/reidransom/jigyll/version.Version=$version -X github.com/reidransom/jigyll/version.BuildDate=$(date +%FT%T%z)" -o jigyll .
+''',
+]
+
+[tasks.docs]
+description = "Serve the documentation site with live reload"
+depends = ["build"]
+run = "./jigyll serve -s docs"
+
+[tasks.docs-build]
+description = "Build the documentation site into docs/_site"
+depends = ["build"]
+dir = "docs"
+run = "../jigyll build"
+
+[tasks.docs-prepare]
+description = "Build the documentation site and revise CDN assets without publishing"
+depends = ["docs-build"]
+dir = "docs"
+run = "cdnware _site"
+
+[tasks.docs-deploy]
+description = "Publish the prepared documentation site with Takeoff"
+depends = ["docs-prepare"]
+dir = "docs"
+run = "takeoff"
+
+[tasks.pages-build]
+description = "Build a site with the pinned GitHub Pages environment"
+env.GITHUB_PAGES_IMAGE = "ghcr.io/github/pages-gem:v232@sha256:0ad87b5674ba06b23a86907a148953bdc0c98d37f626dd2387c20a0a692c5e58"
+usage = '''
+arg "<repo>"
+arg "[destination]"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ ! -d "$usage_repo" ]]; then
+    echo "Site directory does not exist: $usage_repo" >&2
+    exit 1
+fi
+repo_path="$(realpath "$usage_repo")"
+output="${usage_destination:-}"
+if [[ -z "$output" ]]; then
+    output="/tmp/${USER:-jigyll}/jigyll-compare/$(basename "$repo_path").github-pages"
+fi
+mkdir -p "$output"
+output="$(realpath "$output")"
+if [[ "$output" == "/" || "$output" == "$repo_path" ]]; then
+    echo "Destination must not be the filesystem or site root: $output" >&2
+    exit 1
+fi
+docker run --rm \
+    -e JEKYLL_ENV=production \
+    -e PAGES_REPO_NWO \
+    -e JEKYLL_GITHUB_TOKEN \
+    -v "$repo_path:/src/site" \
+    -v "$output:/out" \
+    "$GITHUB_PAGES_IMAGE" \
+    jekyll build --source /src/site --destination /out --trace
+echo "GitHub Pages output: $output"
+'''
+
+[tasks.pages-serve]
+description = "Serve a site with the pinned GitHub Pages environment"
+env.GITHUB_PAGES_IMAGE = "ghcr.io/github/pages-gem:v232@sha256:0ad87b5674ba06b23a86907a148953bdc0c98d37f626dd2387c20a0a692c5e58"
+usage = '''
+arg "<repo>"
+arg "[port]" default="4000"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ ! -d "$usage_repo" ]]; then
+    echo "Site directory does not exist: $usage_repo" >&2
+    exit 1
+fi
+if [[ ! "$usage_port" =~ ^[0-9]+$ ]]; then
+    echo "Port must be numeric: $usage_port" >&2
+    exit 1
+fi
+repo_path="$(realpath "$usage_repo")"
+docker run --rm --init \
+    -e JEKYLL_ENV=production \
+    -e PAGES_REPO_NWO \
+    -e JEKYLL_GITHUB_TOKEN \
+    -p "$usage_port:4000" \
+    -v "$repo_path:/src/site" \
+    "$GITHUB_PAGES_IMAGE" \
+    jekyll serve --source /src/site --destination /tmp/_site \
+        --host 0.0.0.0 --port 4000 --force_polling --trace
+'''
+
+[tasks.buildlinux]
+description = "Cross-compile for Linux (amd64 + arm64)"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+version=$(git describe --tags --exact-match 2>/dev/null || git rev-parse --short HEAD)
+ldflags="-X github.com/reidransom/jigyll/version.Version=$version -X github.com/reidransom/jigyll/version.BuildDate=$(date +%FT%T%z)"
+mkdir -p dist
+for arch in amd64 arm64; do
+    GOOS=linux GOARCH="$arch" go build -ldflags "$ldflags" -o "dist/jigyll-linux-$arch" .
+done
+'''
+
+[tasks.release]
+description = "Bump the patch version, tag, and push"
+depends = ["lint", "test"]
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+LATEST_TAG=$(git tag --sort=-v:refname | head -1)
+if [ -z "$LATEST_TAG" ]; then
+    echo "No existing tags found. Creating v0.0.1" >&2
+    NEW_TAG="v0.0.1"
+else
+    echo "Latest tag: $LATEST_TAG"
+    if [[ $LATEST_TAG =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+        MAJOR="${BASH_REMATCH[1]}"
+        MINOR="${BASH_REMATCH[2]}"
+        PATCH="${BASH_REMATCH[3]}"
+        NEW_TAG="v${MAJOR}.${MINOR}.$((PATCH + 1))"
+    else
+        echo "Error: Could not parse version from tag: $LATEST_TAG" >&2
+        exit 1
+    fi
+fi
+echo "Creating new release: $NEW_TAG"
+git tag "$NEW_TAG"
+git push origin "$NEW_TAG"
+echo "Released $NEW_TAG"
+'''
+
+[tasks.lint]
+description = "Run the linter"
+run = "golangci-lint run"
+
+[tasks.clean]
+description = "Remove build artifacts"
+run = ["rm -f jigyll", "rm -rf dist/"]
+
+[tasks.install]
+description = "Install the binary"
+run = '''
+version=$(git describe --tags --exact-match 2>/dev/null || git rev-parse --short HEAD)
+go install -ldflags "-X github.com/reidransom/jigyll/version.Version=$version -X github.com/reidransom/jigyll/version.BuildDate=$(date +%FT%T%z)" .
+'''

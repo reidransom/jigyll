@@ -40,7 +40,7 @@ perf_use_bundle() {
         return 1
     }
     [[ -x "$PERF_RUBY_BIN/ruby" ]] || {
-        perf_error 'Managed Ruby is missing; run just perf-setup.'
+        perf_error 'Managed Ruby is missing; run mise run perf-setup.'
         return 1
     }
     key=$("$PERF_RUBY_BIN/ruby" -rdigest -e 'ARGV.each { |p| print Digest::SHA256.file(p).hexdigest }' "$gemfile" "$gemfile.lock") || return

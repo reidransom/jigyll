@@ -10,7 +10,7 @@ if (( $# > 1 )); then
 fi
 for tool in mise cargo cc pkg-config go; do
     command -v "$tool" >/dev/null || {
-        perf_error "Missing prerequisite '$tool'; install it on PATH, then run just perf-setup. Ruby uses a managed precompiled build; native gems and Hyperfine need a C/Rust toolchain."
+        perf_error "Missing prerequisite '$tool'; install it on PATH, then run mise run perf-setup. Ruby uses a managed precompiled build; native gems and Hyperfine need a C/Rust toolchain."
         exit 1
     }
 done

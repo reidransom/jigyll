@@ -6,15 +6,14 @@ Check `servd status` for the site being live-reloaded and served on the fly.
 
 Use `servd which jigyll` to see detailed info including path and command.
 
-Run `just build` from `docs/`, or `just docs-build` from the repository root.
-Both build the site with Jigyll compiled from this checkout.
+Run `mise run docs-build` to build the site with Jigyll compiled from this checkout.
 
 ## Production deployments
 
-From `docs/` on `main`, run `just deploy`. It rebuilds `_site/`, revises the
+On `main`, run `mise run docs-deploy`. It rebuilds `_site/`, revises the
 assets with cdnware, then publishes with Takeoff. Both tools use
 `docs/project.toml`. Takeoff reads `DASH_API_TOKEN` or your local Dash
-credentials. Run `just prepare` to build and revise without publishing.
+credentials. Run `mise run docs-prepare` to build and revise without publishing.
 
 Dash's Git-triggered deployment is configured outside this repository. Do not
 push to `origin main` to trigger a deploy; pause for manual review.

@@ -6,7 +6,7 @@ description: Reproduce native full-build comparisons and understand historical u
 
 ## Measure the current Jigyll checkout
 
-Run `just perf-setup` followed by `just perf` from the checkout root. This prepares
+Run `mise run perf-setup` followed by `mise run perf` from the checkout root. This prepares
 pinned native tools and measures 10 full builds after two warmups on a deterministic
 2,000-post fixture. See the [contributor workflow](https://src.r2ware.dev/reid/jigyll/src/branch/main/CONTRIBUTING.md#benchmarks)
 for prerequisites, installation paths, all profiles, existing-site bundles,
@@ -77,7 +77,7 @@ input**, not an unchanged historical baseline. All upstream templates, content,
 includes, assets and five Sass entrypoints are retained. Both engines receive the
 same pinned dependency constraints, disabled Sass source maps and non-site excludes.
 
-After `just perf-setup`, use Bash from the repository root. Choose a new private
+After `mise run perf-setup`, use Bash from the repository root. Choose a new private
 site directory; do not append this preparation repeatedly to an existing site.
 
 ```bash
@@ -103,7 +103,7 @@ cp benchmarks/Gemfile.lock "$site/Gemfile.lock"
   bundle _2.6.9_ lock
 )
 scripts/perf-setup "$site"
-just perf "$site" 10 2 all
+mise run perf "$site" 10 2 all
 ```
 
 The original revision has no lockfile. The seed lock pins the comparison baseline;
