@@ -50,7 +50,7 @@ just test       # run tests
 
 Jigyll is a fork of [gojekyll](https://github.com/osteele/gojekyll). We gratefully credit its principal contributors: [Oliver Steele](https://github.com/osteele), [Bjørn Erik Pedersen](https://github.com/bep), [Maurits van der Schee](https://github.com/mevdschee), and [Daniil Gentili](https://github.com/danog).
 
-[go-url]: https://src.r2ware.dev/reid/jigyll/actions?workflow=go.yml
-[go-svg]: https://src.r2ware.dev/reid/jigyll/actions/workflows/go.yml/badge.svg
-[golangci-lint-url]: https://src.r2ware.dev/reid/jigyll/actions?workflow=golangci-lint.yml
-[golangci-lint-svg]: https://src.r2ware.dev/reid/jigyll/actions/workflows/golangci-lint.yml/badge.svg
+[go-url]: https://github.com/reidransom/jigyll/blob/main/.github/workflows/go.yml
+[go-svg]: https://github.com/reidransom/jigyll/actions/workflows/go.yml/badge.svg
+[golangci-lint-url]: https://github.com/reidransom/jigyll/blob/main/.github/workflows/golangci-lint.yml
+[golangci-lint-svg]: https://github.com/reidransom/jigyll/actions/workflows/golangci-lint.yml/badge.svg
