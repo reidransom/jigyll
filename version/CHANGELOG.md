@@ -7,7 +7,7 @@
 * Publish releases directly from GitHub Actions and fetch installer binaries
   from GitHub Releases.
 * Publish Homebrew and Scoop updates directly with GoReleaser.
-* Switch Homebrew distribution from a formula to a cask.
+* Switch Homebrew distribution to a cask and migrate existing formula installs.
 
 ## 1.16.0 (Dec 7, 2026)
 

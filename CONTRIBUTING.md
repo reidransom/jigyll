@@ -287,10 +287,11 @@ Enable Actions on the GitHub mirror and provision these repository secrets:
 | `SCOOP_BUCKET_GITHUB_TOKEN` | GitHub token with contents write access to `reidransom/scoop-bucket`. |
 | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` | Docker Hub login and publishing token; provision both before Docker publishing. |
 
-After the first release that publishes `Casks/jigyll.rb`, migrate the old
-formula in `reidransom/homebrew-tap`: add `"jigyll": "jigyll"` to the tap's
-`tap_migrations.json` and remove `Formula/jigyll.rb` in the same commit.
-This lets Homebrew migrate existing formula installs to the cask.
+After a successful tagged release, the `migrate-homebrew-tap` job records the
+Jigyll cask as the formula's migration target and retires the formula in one
+tap commit. It requires the published cask and skips the migration if the
+formula is already absent. If the job fails, rerun it without republishing the
+release.
 
 Forgejo's native push mirror sends `main` and all tags to GitHub using a
 dedicated SSH deploy key. Its branch filter is `main`; do not add development

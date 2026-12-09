@@ -46,3 +46,51 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
           SCOOP_BUCKET_GITHUB_TOKEN: ${{ secrets.SCOOP_BUCKET_GITHUB_TOKEN }}
+
+  migrate-homebrew-tap:
+    needs: release
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Checkout Homebrew tap
+        uses: actions/checkout@v4
+        with:
+          repository: reidransom/homebrew-tap
+          ref: main
+          token: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+
+      - name: Migrate Jigyll formula to the cask
+        shell: bash
+        run: |
+          if [[ ! -f Formula/jigyll.rb ]]; then
+            echo "No Jigyll formula to migrate"
+            exit 0
+          fi
+          if [[ ! -f Casks/jigyll.rb ]]; then
+            echo "::error::Refusing to migrate before Casks/jigyll.rb is published"
+            exit 1
+          fi
+
+          migrations='{}'
+          if [[ -e tap_migrations.json ]]; then
+            migrations=$(<tap_migrations.json)
+          fi
+          jq -es '
+            if length != 1 or (.[0] | type) != "object" then
+              error("tap_migrations.json must contain one object")
+            else
+              .[0] |
+              if has("jigyll") and .jigyll != "jigyll" then
+                error("Jigyll has a different migration target")
+              else
+                .jigyll = "jigyll"
+              end
+            end
+          ' <<< "$migrations" > tap_migrations.json
+
+          git add -- tap_migrations.json
+          git rm -- Formula/jigyll.rb
+          git -c user.name=goreleaserbot -c user.email=bot@goreleaser.com \
+            commit -m "Migrate Jigyll from formula to cask"
+          git push origin HEAD:main
