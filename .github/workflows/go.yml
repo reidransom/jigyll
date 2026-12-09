@@ -13,20 +13,17 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: https://data.forgejo.org/actions/checkout@v4
+      uses: actions/checkout@v4
       with:
         persist-credentials: false
 
     - name: Install Go
-      uses: https://github.com/actions/setup-go@v5
+      uses: actions/setup-go@v5
       with:
         go-version-file: go.mod
         cache: false
 
     - name: Install just
-      env:
-        # The automatic Forgejo token cannot authenticate downloads from GitHub.
-        GITHUB_TOKEN: ''
       run: |
         curl --fail --silent --show-error --location https://just.systems/install.sh -o "$RUNNER_TEMP/install-just.sh"
         bash "$RUNNER_TEMP/install-just.sh" --to "$RUNNER_TEMP/bin"

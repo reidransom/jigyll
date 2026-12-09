@@ -51,11 +51,11 @@ archives:
       - jigyll
     formats:
       - tar.gz
-    # this name template makes the OS and Arch compatible with the results of uname.
+    # Keep the installer’s OS and architecture mapping aligned with this name.
     name_template: >-
-      {{ .ProjectName }}_
-      {{- title .Os }}_
-      {{- if eq .Arch "amd64" }}x86_64
+      {{ .ProjectName }}-
+      {{- title .Os }}-
+      {{- if eq .Arch "amd64" }}x86-64
       {{- else }}{{ .Arch }}{{ end }}
       {{- if .Arm }}v{{ .Arm }}{{ end }}
       {{- if .Amd64 }}{{ .Amd64 }}{{ end }}

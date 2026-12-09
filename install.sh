@@ -92,10 +92,15 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
 # --- install jigyll --------------------------------------------------------
-GJ_ASSET="${BINARY}_${OS}_${GJ_ARCH}.tar.gz"
+GJ_ASSET=$(printf '%s' "${BINARY}-${OS}-${GJ_ARCH}" | tr '_' '-').tar.gz
 GJ_URL="https://src.r2ware.dev/$REPO/releases/download/$VERSION/$GJ_ASSET"
 say "downloading $GJ_ASSET ($VERSION)"
-dl "$GJ_URL" "$TMP/$GJ_ASSET" || die "download failed: $GJ_URL"
+if ! dl "$GJ_URL" "$TMP/$GJ_ASSET"; then
+  # Already-published releases retain their original asset names.
+  GJ_ASSET="${BINARY}_${OS}_${GJ_ARCH}.tar.gz"
+  GJ_URL="https://src.r2ware.dev/$REPO/releases/download/$VERSION/$GJ_ASSET"
+  dl "$GJ_URL" "$TMP/$GJ_ASSET" || die "download failed: $GJ_URL"
+fi
 
 # verify checksum against the release's checksums.txt
 if dl "https://src.r2ware.dev/$REPO/releases/download/$VERSION/checksums.txt" "$TMP/checksums.txt" 2>/dev/null; then
