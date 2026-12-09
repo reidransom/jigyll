@@ -272,6 +272,8 @@ workflow's automatic token, update the Homebrew tap and Scoop bucket, and
 publish Docker images.
 Manual dispatch runs build/lint checks, a GoReleaser snapshot, or a Docker build
 without publishing by default; `v*` tag pushes publish artifacts and images.
+If a mirrored tag missed its release run, dispatch `goreleaser.yml` from `main`
+with `release_tag` set to that existing tag.
 To retry Docker publication for an existing release, dispatch `docker.yml` from
 `main` with `release_tag` set to its tag (for example, `v1.15.1`). The job checks
 out that tag and publishes its version, minor-version, and `latest` image tags
