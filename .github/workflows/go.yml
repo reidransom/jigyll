@@ -23,8 +23,13 @@ jobs:
         go-version-file: go.mod
         cache: false
 
-    - name: Install mise tools
-      uses: jdx/mise-action@v2
+    - name: Install mise and Dart Sass
+      run: |
+        curl --fail --silent --show-error --location https://mise.run -o "$RUNNER_TEMP/install-mise.sh"
+        MISE_INSTALL_PATH="$RUNNER_TEMP/bin/mise" sh "$RUNNER_TEMP/install-mise.sh"
+        "$RUNNER_TEMP/bin/mise" trust
+        "$RUNNER_TEMP/bin/mise" install
+        echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
     - name: Build
       run: mise run build
