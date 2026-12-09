@@ -9,8 +9,8 @@ no `Gemfile.lock`, and no `gem update`. Upgrade through whatever channel you
 [installed](/docs/installation/) with:
 
 ```bash
-# Homebrew
-brew upgrade jigyll
+# Homebrew cask
+brew upgrade --cask reidransom/tap/jigyll
 
 # Scoop
 scoop update jigyll
@@ -23,6 +23,14 @@ curl -fsSL https://src.r2ware.dev/reid/jigyll/raw/branch/main/install.sh | bash
 
 # From source
 go install github.com/reidransom/jigyll@latest
+```
+
+If you still have the old Homebrew formula and Homebrew does not migrate it
+automatically, switch to the cask:
+
+```bash
+brew uninstall --formula jigyll
+brew install --cask reidransom/tap/jigyll
 ```
 
 Check what you're running with:

@@ -44,10 +44,5 @@ jobs:
           args: ${{ github.event_name == 'workflow_dispatch' && 'release --snapshot --clean' || 'release --clean' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
-
-      - name: Publish Homebrew and Scoop manifests to GitHub
-        if: github.event_name == 'push'
-        run: python3 scripts/publish-package-manifests.py
-        env:
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
           SCOOP_BUCKET_GITHUB_TOKEN: ${{ secrets.SCOOP_BUCKET_GITHUB_TOKEN }}

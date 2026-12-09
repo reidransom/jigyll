@@ -11,9 +11,9 @@ before:
 builds:
   - id: jigyll
     binary: jigyll
-    env:
+    env: &build-env
       - CGO_ENABLED=0
-    goos:
+    goos: &release-os
       - linux
       - windows
       - darwin
@@ -23,8 +23,6 @@ builds:
       - "7"
     goamd64:
       - "v1"
-      - "v2"
-      - "v3"
     goarch:
       - "amd64"
       - "arm64"
@@ -39,16 +37,28 @@ builds:
         goarch: arm
       - goos: windows
         goarch: riscv64
-    ldflags: -s -w -X github.com/reidransom/jigyll/version.Version={{.Version}} -X github.com/reidransom/jigyll/version.BuildDate={{ time "2006-01-02T15:04:05-0700" }}
+    ldflags: &release-ldflags -s -w -X github.com/reidransom/jigyll/version.Version={{.Version}} -X github.com/reidransom/jigyll/version.BuildDate={{ time "2006-01-02T15:04:05-0700" }}
+  # Homebrew needs one archive per OS/architecture. Keep v2/v3 as
+  # separate downloads and point the cask at the baseline archives.
+  - id: jigyll-amd64-optimized
+    binary: jigyll
+    env: *build-env
+    goos: *release-os
+    goarch:
+      - "amd64"
+    goamd64:
+      - "v2"
+      - "v3"
+    ldflags: *release-ldflags
 
 archives:
   - id: default
     ids:
       - jigyll
-    formats:
+    formats: &archive-formats
       - tar.gz
     # Keep the installer’s OS and architecture mapping aligned with this name.
-    name_template: >-
+    name_template: &archive-name >-
       {{ .ProjectName }}-
       {{- title .Os }}-
       {{- if eq .Arch "amd64" }}x86-64
@@ -56,10 +66,16 @@ archives:
       {{- if .Arm }}v{{ .Arm }}{{ end }}
       {{- if .Amd64 }}{{ .Amd64 }}{{ end }}
     # use zip for windows archives
-    format_overrides:
+    format_overrides: &archive-format-overrides
     - goos: windows
       formats:
         - zip
+  - id: amd64-optimized
+    ids:
+      - jigyll-amd64-optimized
+    formats: *archive-formats
+    name_template: *archive-name
+    format_overrides: *archive-format-overrides
 checksum:
   name_template: 'checksums.txt'
 snapshot:
@@ -69,7 +85,7 @@ changelog:
   filters:
     exclude:
       - '^docs:'
-brews:
+homebrew_casks:
   - name: jigyll
     ids:
       - default
@@ -77,23 +93,19 @@ brews:
       owner: reidransom
       name: homebrew-tap
       branch: main
-    # Published separately using a token scoped to the tap repository.
-    skip_upload: true
-    url_template: "https://github.com/reidransom/jigyll/releases/download/{{ .Tag }}/{{ .ArtifactName }}"
-    directory: Formula
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    url:
+      template: "https://github.com/reidransom/jigyll/releases/download/{{ .Tag }}/{{ .ArtifactName }}"
     homepage: "https://src.r2ware.dev/reid/jigyll"
     description: "Go clone of the Jekyll static site generator"
-    license: "MIT"
+    binaries:
+      - jigyll
     commit_author:
       name: goreleaserbot
       email: bot@goreleaser.com
     # dart-sass provides the `sass` binary that jigyll resolves from PATH for SCSS.
     dependencies:
-      - name: dart-sass
-    install: |
-      bin.install "jigyll"
-    test: |
-      system "#{bin}/jigyll", "version"
+      - formula: dart-sass
 scoops:
   - name: jigyll
     ids:
@@ -102,7 +114,7 @@ scoops:
       owner: reidransom
       name: scoop-bucket
       branch: main
-    skip_upload: true
+      token: "{{ .Env.SCOOP_BUCKET_GITHUB_TOKEN }}"
     url_template: "https://github.com/reidransom/jigyll/releases/download/{{ .Tag }}/{{ .ArtifactName }}"
     directory: bucket
     homepage: "https://src.r2ware.dev/reid/jigyll"

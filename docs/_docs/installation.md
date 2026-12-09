@@ -30,11 +30,14 @@ repository is on [Forgejo](https://src.r2ware.dev/reid/jigyll).
 
 ```bash
 brew tap reidransom/tap
-brew install jigyll
+brew install --cask reidransom/tap/jigyll
 ```
 
 This pulls in [`dart-sass`](https://formulae.brew.sh/formula/dart-sass)
 automatically, so SCSS/Sass works out of the box.
+
+The macOS release binary is not notarized. If macOS blocks the cask binary,
+use the [install script](#install-script-macos--linux) instead.
 
 ## Scoop (Windows)
 

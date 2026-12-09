@@ -6,6 +6,8 @@
 * Use dashes in release archive filenames, including `x86-64`.
 * Publish releases directly from GitHub Actions and fetch installer binaries
   from GitHub Releases.
+* Publish Homebrew and Scoop updates directly with GoReleaser.
+* Switch Homebrew distribution from a formula to a cask.
 
 ## 1.16.0 (Dec 7, 2026)
 
