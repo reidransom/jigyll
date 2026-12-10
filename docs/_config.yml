@@ -85,8 +85,6 @@ plugins:
   - jekyll-sitemap
 
 site_links:
-  repository_url: https://src.r2ware.dev/reid/jigyll
-  edit_base_url: https://src.r2ware.dev/reid/jigyll/_edit/main/docs/
   attribution: ''
 
 collections:

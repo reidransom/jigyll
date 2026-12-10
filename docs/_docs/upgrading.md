@@ -19,7 +19,7 @@ scoop update jigyll
 docker pull docker.io/reidransom/jigyll
 
 # Install script — re-run it
-curl -fsSL https://src.r2ware.dev/reid/jigyll/raw/branch/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/reidransom/jigyll/main/install.sh | bash
 
 # From source
 go install github.com/reidransom/jigyll@latest

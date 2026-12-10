@@ -60,11 +60,11 @@ You can also select a specific commit with its full 40-character hexadecimal SHA
 jigyll new my-docs --theme owner/docifly@FULL_COMMIT_SHA
 ```
 
-Replace `FULL_COMMIT_SHA` with the recorded full hexadecimal commit. For a
-Forgejo repository, include the instance URL explicitly:
+Replace `FULL_COMMIT_SHA` with the recorded full hexadecimal commit.
+You can also use a full GitHub URL followed by a tag:
 
 ```sh
-jigyll new my-docs --theme https://src.r2ware.dev/owner/project@v1.2.3
+jigyll new my-docs --theme https://github.com/owner/docifly@v1.2.3
 ```
 
 The owner, repository, and tag above are placeholders. Jigyll resolves the
@@ -93,7 +93,7 @@ new destination, replace `latest` or the tag with that `resolved_commit`:
 jigyll new my-docs-pinned --theme owner/docifly@FULL_COMMIT_SHA
 ```
 
-For Forgejo, retain the explicit instance URL. Tags and `latest` can change.
+Tags and `latest` can change.
 The digest identifies the downloaded bytes; it is not verification against an
 independently trusted expected checksum or proof of publisher identity.
 Provider-generated archives of the same commit are not promised to remain

@@ -11,7 +11,7 @@ live reload.
 ## Install
 
 ```bash
-curl -fsSL https://src.r2ware.dev/reid/jigyll/raw/branch/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/reidransom/jigyll/main/install.sh | bash
 ```
 
 The installer also installs Dart Sass if `sass` is not detected on your `PATH`.

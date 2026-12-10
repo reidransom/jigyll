@@ -52,12 +52,12 @@ Creates a minimal, runnable blank site at `PATH`, or installs a theme:
 ```sh
 jigyll new PATH
 jigyll new PATH --theme owner/repository@latest
-jigyll new PATH --theme https://src.r2ware.dev/owner/repository@v1.2.3
+jigyll new PATH --theme https://github.com/owner/repository@v1.2.3
 jigyll new PATH --theme GIT_URL
 ```
 
-Repository/tag examples are syntax placeholders. Shorthand uses GitHub;
-explicit instance URLs use Forgejo. Archive references accept `latest`
+Repository/tag examples are syntax placeholders. For GitHub, use either
+shorthand or the full repository URL. Archive references accept `latest`
 (the latest published release), exact tags, or full commit SHAs, without
 Git. Git URLs retain the existing cloning workflow. Both select a local
 theme under `_theme/`. See [Start a new site](/docs/new/) for generated files,

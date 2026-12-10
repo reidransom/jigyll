@@ -10,7 +10,7 @@ to install. Pick whichever method fits your platform.
 ## Install script (macOS / Linux)
 
 ```bash
-curl -fsSL https://src.r2ware.dev/reid/jigyll/raw/branch/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/reidransom/jigyll/main/install.sh | bash
 ```
 
 ## mise (macOS / Linux / Windows)
@@ -24,7 +24,7 @@ mise use --global github:reidransom/jigyll
 
 The install script and mise download binaries from
 [GitHub Releases](https://github.com/reidransom/jigyll/releases). The source
-repository is on [Forgejo](https://src.r2ware.dev/reid/jigyll).
+repository is available on [GitHub](https://github.com/reidransom/jigyll).
 
 ## Homebrew (macOS / Linux)
 

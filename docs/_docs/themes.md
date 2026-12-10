@@ -58,13 +58,12 @@ Install and select a theme from a tagged release without Git:
 
 ```sh
 jigyll new my-docs --theme owner/docifly@v1.2.3
-jigyll new my-docs --theme https://src.r2ware.dev/owner/project@v1.2.3
+jigyll new my-docs --theme https://github.com/owner/docifly@v1.2.3
 ```
 
 These owner/repository/tag values illustrate syntax, not available releases.
-`owner/repository@version` defaults to GitHub; Forgejo requires an explicit
-instance URL. Use an exact release tag such as `v1.2.3`, or `latest` for the
-provider's latest published release.
+`owner/repository@version` defaults to GitHub. Use an exact release tag such
+as `v1.2.3`, or `latest` for the latest published release.
 
 You can also use a full 40-character hexadecimal commit SHA:
 
@@ -86,10 +85,9 @@ The adjacent `_theme/<repository-name>.source.json` records the source,
 repository URL, resolved tag when applicable, resolved commit, archive URL,
 and observed SHA-256. Tags and `latest` are mutable. Reinstall the recorded
 source revision in a new destination with
-`owner/repository@FULL_COMMIT_SHA` (or the explicit Forgejo URL with that
-commit). The digest records downloaded bytes, not a trusted expected-checksum
-verification or publisher authentication; future provider-generated archives
-of the same commit need not be byte-identical.
+`owner/repository@FULL_COMMIT_SHA`. The digest records the downloaded bytes;
+it does not verify the publisher or provide an independently trusted checksum.
+Future archives of the same commit may differ byte for byte.
 
 Installed themes use the ordinary local `theme` lookup above, not the
 `remote_theme` cache. Builds need neither Git nor a network connection.

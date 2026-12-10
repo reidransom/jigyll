@@ -1,7 +1,7 @@
 #!/bin/sh
 # jigyll installer for macOS and Linux.
 #
-#   curl -fsSL https://src.r2ware.dev/reid/jigyll/raw/branch/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/reidransom/jigyll/main/install.sh | sh
 #
 # Installs the jigyll binary from GitHub Releases and, unless `sass` is already
 # on PATH, a matching dart-sass (jigyll resolves dart-sass from PATH).
