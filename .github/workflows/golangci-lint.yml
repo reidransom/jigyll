@@ -17,15 +17,11 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - name: Install golangci-lint
-        run: |
-          # v2 is required for Go 1.25; v1.64.8 is built with Go 1.24.
-          version=2.6.2
-          archive="golangci-lint-${version}-linux-amd64"
-          curl --fail --silent --show-error --location \
-            "https://github.com/golangci/golangci-lint/releases/download/v${version}/${archive}.tar.gz" \
-            -o "$RUNNER_TEMP/golangci-lint.tar.gz"
-          tar -xzf "$RUNNER_TEMP/golangci-lint.tar.gz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/$archive" >> "$GITHUB_PATH"
-      - name: Run golangci-lint
-        run: golangci-lint run --timeout=30m --issues-exit-code=1
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v7
+        with:
+          # golangci-lint v2 is required to lint code targeting Go 1.25;
+          # the v1 line (last v1.64.8) is built with go1.24 and rejects it.
+          version: v2.6.2
+          args: --timeout=30m --issues-exit-code=1
+          skip-cache: true
