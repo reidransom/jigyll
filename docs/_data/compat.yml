@@ -2,10 +2,9 @@
 # differs from Ruby Jekyll. Keyed by the page's slug (its file basename, or an
 # explicit `compat_key` in the page's front matter).
 #
-# Feeds three surfaces:
+# Used by:
 #   1. the per-page callout   (_includes/compat_callout.html, via _layouts/docs.html)
 #   2. the sidebar badge      (_includes/navigation.html)
-#   3. the aggregate page     (_docs/differences.md)
 #
 # status vocabulary:
 #   same        — behavior matches Jekyll; no callout (default; omit the entry)
@@ -26,7 +25,7 @@ installation:
   summary: "Jigyll ships as a single Go binary — install via Homebrew, Scoop,
             Docker, or the install script, not RubyGems/Bundler. There is no
             Ruby toolchain to set up."
-  details: /docs/differences/#replaced
+  details: /docs/differences/
 
 usage:
   status: replaced
@@ -35,7 +34,7 @@ usage:
             `plugins`, `render`, `routes`, `variables`, and `benchmark`.
             `serve` renders in memory (nothing is written to disk) and live
             reload is always on."
-  details: /docs/differences/#replaced
+  details: /docs/differences/
 
 configuration:
   status: modified
@@ -166,13 +165,11 @@ upgrading:
   summary: "Upgrades come through your package manager (Homebrew, Scoop,
             Docker, the install script, or `go install`) — there is no Bundler
             or `gem update`."
-  details: /docs/differences/#replaced
+  details: /docs/differences/
 
 differences:
   status: jigyll-only
-  summary: "This page has no Ruby Jekyll counterpart — it aggregates every
-            known divergence from the compatibility metadata that powers these
-            callouts."
+  summary: "This compatibility guide is specific to Jigyll."
 
 compatibility-roadmap:
   status: jigyll-only
