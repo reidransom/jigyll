@@ -17,10 +17,13 @@ func downCommand() error {
 	if err != nil {
 		return fmt.Errorf("stopping preview at %s/: %w", target.Origin, err)
 	}
-	if stopped {
-		fmt.Printf("Stopped preview at %s/\n", target.Origin)
-	} else {
-		fmt.Printf("No managed preview at %s/\n", target.Origin)
+	if jsonOutput {
+		return writePreviewJSON(commandStdout, downJSON{URL: target.Origin + "/", Stopped: stopped})
 	}
-	return nil
+	if stopped {
+		_, err = fmt.Fprintf(commandStdout, "Stopped preview at %s/\n", target.Origin)
+	} else {
+		_, err = fmt.Fprintf(commandStdout, "No managed preview at %s/\n", target.Origin)
+	}
+	return err
 }

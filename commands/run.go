@@ -16,10 +16,15 @@ import (
 
 // ParseAndRun parses and executes the command-line arguments.
 func ParseAndRun(args []string) error {
+	jsonOutput = false
+	profile = false
 	if reflect.DeepEqual(args, []string{"--version"}) {
 		return versionCommand()
 	}
 	cmd := kingpin.MustParse(app.Parse(args))
+	if profile && jsonOutput {
+		return errors.New("--profile cannot be combined with --json")
+	}
 	if options.Destination != nil {
 		dest, err := filepath.Abs(*options.Destination)
 		app.FatalIfError(err, "")

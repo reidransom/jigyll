@@ -8,6 +8,7 @@ import (
 // Command-line options
 var (
 	options     config.Flags
+	jsonOutput  bool
 	profile     = false
 	quiet       = false
 	configFiles = ""
@@ -39,6 +40,9 @@ func init() {
 	for _, cmd := range []*kingpin.CmdClause{serve, statusCmd, upCmd, downCmd, logsCmd} {
 		cmd.Flag("host", "Server host").Short('H').Action(stringVar("host", &options.Host)).String()
 		cmd.Flag("port", "Server port").Short('P').Action(intVar("port", &options.Port)).Int()
+	}
+	for _, cmd := range []*kingpin.CmdClause{statusCmd, upCmd, downCmd} {
+		cmd.Flag("json", "Output result as JSON").BoolVar(&jsonOutput)
 	}
 	// --watch has different defaults for build and serve
 	watchText := "Watch for changes and rebuild"

@@ -53,10 +53,17 @@ func statusCommand() error {
 	if err != nil {
 		return err
 	}
-	if serving {
-		fmt.Printf("Serving at %s/\n", target.Origin)
-	} else {
-		fmt.Printf("Not listening at %s/\n", target.Origin)
+	if jsonOutput {
+		result := statusJSON{URL: target.Origin + "/", Running: serving}
+		if serving {
+			result.Log = managedLogPath(target)
+		}
+		return writePreviewJSON(commandStdout, result)
 	}
-	return nil
+	if serving {
+		_, err = fmt.Fprintf(commandStdout, "Serving at %s/\n", target.Origin)
+	} else {
+		_, err = fmt.Fprintf(commandStdout, "Not listening at %s/\n", target.Origin)
+	}
+	return err
 }

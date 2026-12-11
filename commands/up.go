@@ -38,8 +38,7 @@ func upCommand(args []string) error {
 		return err
 	}
 	if serving {
-		fmt.Printf("Serving at %s/\n", target.Origin)
-		return nil
+		return reportUp(target, "")
 	}
 
 	executable, err := os.Executable()
@@ -77,8 +76,24 @@ func upCommand(args []string) error {
 	if err := waitForPreview(startup, cmd, target, launchID); err != nil {
 		return fmt.Errorf("%w (log: %s)", err, log.Name())
 	}
-	fmt.Printf("Serving at %s/\nLog: %s\n", target.Origin, log.Name())
-	return nil
+	return reportUp(target, log.Name())
+}
+
+// A nonempty launchLog belongs to the child started by this invocation.
+func reportUp(target *servestatus.Target, launchLog string) error {
+	if jsonOutput {
+		result := upJSON{URL: target.Origin + "/", Running: true, Started: launchLog != "", Log: launchLog}
+		if !result.Started {
+			result.Log = managedLogPath(target)
+		}
+		return writePreviewJSON(commandStdout, result)
+	}
+	if launchLog != "" {
+		_, err := fmt.Fprintf(commandStdout, "Serving at %s/\nLog: %s\n", target.Origin, launchLog)
+		return err
+	}
+	_, err := fmt.Fprintf(commandStdout, "Serving at %s/\n", target.Origin)
+	return err
 }
 
 func waitForPreview(ctx context.Context, cmd *exec.Cmd, target *servestatus.Target, launchID string) error {

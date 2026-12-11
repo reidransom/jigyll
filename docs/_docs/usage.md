@@ -150,6 +150,21 @@ Exits successfully if this site's preview answers or nothing is listening.
 Exits nonzero if the listener can't be identified as this site's Jigyll or
 the probe fails. `status` does not start the server or render any pages.
 
+## Preview commands in scripts
+
+Pass `--json` to `up`, `status`, or `down` to get one JSON object on stdout,
+followed by a newline. On failure, stdout is empty; read stderr for the
+diagnostic. `--profile` cannot be combined with `--json`.
+
+| Command | Result |
+| --- | --- |
+| `jigyll up --json` | `url`, `running: true`, and `started` (false when reusing a preview). |
+| `jigyll status --json` | `url` and `running`. An idle address returns `running: false` and exits successfully. |
+| `jigyll down --json` | `url` and `stopped`. A foreground `serve` stays up and returns `stopped: false` from `down`. |
+
+`up` and `status` also include `log` when the managed preview's log path is
+available. Use `status` to check whether the site is serving after `down`.
+
 ## Jigyll-only commands
 
 > **Jigyll-only.** These have no Jekyll counterpart:

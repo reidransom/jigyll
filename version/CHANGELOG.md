@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+* Add `--json` to `up`, `status`, and `down` for scripted preview management.
+
 ## 1.17.0 (Dec 10, 2026)
 
 * `jigyll serve` suggests `--port` when its listen address is already in use.
