@@ -3,6 +3,7 @@
 
 ## Unreleased
 
+* `jigyll serve` suggests `--port` when its listen address is already in use.
 * Run development and documentation tasks with mise instead of Just.
 * Use dashes in release archive filenames, including `x86-64`.
 * Publish releases directly from GitHub Actions and fetch installer binaries

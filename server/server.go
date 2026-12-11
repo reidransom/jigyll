@@ -60,6 +60,9 @@ func (s *Server) RunContext(ctx context.Context, open bool, logger func(label, v
 	address := net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port))
 	listener, err := net.Listen("tcp", address)
 	if err != nil {
+		if errors.Is(err, syscall.EADDRINUSE) {
+			return fmt.Errorf("%w; choose a different port with `jigyll serve --port <port>`", err)
+		}
 		return err
 	}
 	defer listener.Close()
