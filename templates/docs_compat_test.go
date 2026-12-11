@@ -175,11 +175,17 @@ func TestDocsCompatibilityNavigationAndLegend(t *testing.T) {
 			require.Equal(t, "page", compatAttr(links[0], "aria-current"))
 		}
 	}
-	require.Len(t, compatElements(t, rendered, func(n *html.Node) bool {
+	legend := func(n *html.Node) bool {
 		return n.Data == "aside" && compatAttr(n, "aria-label") == "Compatibility indicators"
-	}), 1)
-	require.Len(t, compatElements(t, rendered, func(n *html.Node) bool { return n.Data == "a" && compatAttr(n, "href") == "/preview/docs/differences/" }), 1)
+	}
+	require.Empty(t, compatElements(t, rendered, legend))
 	require.Len(t, compatElements(t, rendered, func(n *html.Node) bool {
 		return n.Data == "link" && compatAttr(n, "href") == "/preview/assets/jigyll.css"
 	}), 1)
+
+	page, err := os.ReadFile(filepath.Join("..", "docs", "_docs", "differences.md"))
+	require.NoError(t, err)
+	rendered, err = renderer.RenderTemplate(page, bindings, "differences.md", 1)
+	require.NoError(t, err)
+	require.Len(t, compatElements(t, rendered, legend), 1)
 }
