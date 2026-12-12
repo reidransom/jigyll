@@ -76,19 +76,28 @@ func TestServeSupportsSameOriginLiveReloadThroughReverseProxy(t *testing.T) {
 
 	first.server.currentLiveReloader().Reload("/first")
 	var firstReload liveReloadReload
+	require.NoError(t, firstConnection.SetReadDeadline(time.Now().Add(5*time.Second)))
 	require.NoError(t, firstConnection.ReadJSON(&firstReload))
 	require.Equal(t, "/first", firstReload.Path)
 
-	secondConnection.SetReadDeadline(time.Now().Add(100 * time.Millisecond))
+	require.NoError(t, secondConnection.SetReadDeadline(time.Now().Add(100*time.Millisecond)))
 	var unexpectedReload liveReloadReload
 	require.Error(t, secondConnection.ReadJSON(&unexpectedReload))
 	require.NoError(t, secondConnection.Close())
+
+	transport := second.server.currentLiveReloader()
+	require.Eventually(t, func() bool {
+		transport.mu.RLock()
+		defer transport.mu.RUnlock()
+		return len(transport.connections) == 0
+	}, 5*time.Second, time.Millisecond, "closed LiveReload connection should be removed")
 
 	secondConnection = connectLiveReload(t, second.url)
 	defer secondConnection.Close()
 	waitForLiveReloadConnection(t, second.server)
 	second.server.currentLiveReloader().Reload("/second")
 	var secondReload liveReloadReload
+	require.NoError(t, secondConnection.SetReadDeadline(time.Now().Add(5*time.Second)))
 	require.NoError(t, secondConnection.ReadJSON(&secondReload))
 	require.Equal(t, "/second", secondReload.Path)
 }

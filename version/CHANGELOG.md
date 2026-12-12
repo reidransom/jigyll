@@ -3,6 +3,14 @@
 
 ## Unreleased
 
+## 1.18.1 (Dec 12, 2026)
+
+* Fix a race in the reverse-proxy LiveReload test that could time out during
+  the ARM64 Docker build.
+* Push `main` and the release tag together when publishing a patch release.
+
+## 1.18.0 (Dec 10, 2026)
+
 * Add `--json` to `up`, `status`, and `down` for scripted preview management.
 
 ## 1.17.0 (Dec 10, 2026)

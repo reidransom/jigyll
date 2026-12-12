@@ -260,10 +260,11 @@ go tool pprof --web jigyll jigyll.prof
 pushes to `main` also deploy the documentation site automatically.
 
 After review, update `version/CHANGELOG.md`, merge the approved changes into
-`main`, and run the checks above. From the current `main`, `just release`
-creates the next patch tag and pushes that tag to `origin` (it also runs lint
-and tests). For a minor or major release, create and push the chosen `vX.Y.Z`
-tag explicitly after the same review and checks.
+`main`, and run the checks above. From the current `main`, `mise run release`
+runs lint and tests, then pushes `main` and the next patch tag to `origin` in a
+single atomic push. For a minor or major release, create the chosen `vX.Y.Z`
+tag on `main` after the same review and checks, then run
+`git push --atomic origin main refs/tags/vX.Y.Z`.
 
 Mirrored `v*` tags trigger GitHub Actions in `.github/workflows/`. The workflows
 publish binaries, checksums, and release notes directly to
