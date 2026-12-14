@@ -12,8 +12,8 @@ hero:
     width: 971
     height: 861
   actions:
-    - text: Installation
-      link: /docs/installation/
+    - text: Get started
+      link: "#quickstart"
       variant: primary
     - text: Documentation
       link: /docs/
@@ -22,26 +22,7 @@ hero:
 
 {% include jigyll/assets.html %}
 
-<div class="splash-features not-content" aria-label="Working with Jigyll">
-  <div>
-    <span class="splash-eyebrow">01 / Compatibility</span>
-    <h2>Jekyll source conventions</h2>
-    <p>Use <code>_config.yml</code>, layouts, includes, and collections. Template behavior and built-in plugin support differ from Ruby Jekyll.</p>
-    <a href="{{ '/docs/differences/' | relative_url }}">Compatibility reference <span aria-hidden="true">→</span></a>
-  </div>
-  <div>
-    <span class="splash-eyebrow">02 / Dependencies</span>
-    <h2>No Ruby runtime</h2>
-    <p>Run the compiled binary without Ruby or Bundler. SCSS compilation requires the Dart Sass executable.</p>
-    <a href="{{ '/docs/installation/' | relative_url }}">Installation methods <span aria-hidden="true">→</span></a>
-  </div>
-  <div>
-    <span class="splash-eyebrow">03 / Development</span>
-    <h2>Build and preview</h2>
-    <p><code>jigyll build</code> writes to <code>_site/</code>. <code>jigyll serve</code> previews locally, watches source files, and reloads the browser on changes.</p>
-    <a href="{{ '/docs/usage/' | relative_url }}">CLI reference <span aria-hidden="true">→</span></a>
-  </div>
-</div>
+{% include jigyll/quickstart.html %}
 
 <section class="splash-performance not-content" aria-labelledby="performance-title">
   <div class="splash-performance-intro">

@@ -1,0 +1,28 @@
+<section id="quickstart" class="quickstart not-content" aria-label="Your first Jigyll site">
+  <h2><span>1</span> Install Jigyll</h2>
+  <p>Run this on macOS or Linux, or see <a href="{{ '/docs/installation/' | relative_url }}">other ways to install</a>.</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/reidransom/jigyll/main/install.sh | bash</code></pre>
+  <h2><span>2</span> Create a site</h2>
+  <div class="site-choices">
+    <div class="site-choice">
+      <h3>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H5V3zM14 3v5h5M9 14h6m-3-3v6"/></svg>
+        Start blank
+      </h3>
+      <p>A starter page with a basic HTML layout.</p>
+      <pre><code>jigyll new my-site</code></pre>
+    </div>
+    <span class="splash-eyebrow">or</span>
+    <div class="site-choice">
+      <h3>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg>
+        Use the Docside theme
+      </h3>
+      <p>The same page with Docside’s styles.</p>
+      <pre><code>jigyll new my-site --theme reidransom/docside@v0.1.0</code></pre>
+    </div>
+  </div>
+  <h2><span>3</span> Serve locally</h2>
+  <pre><code>cd my-site &amp;&amp; jigyll serve</code></pre>
+  <p>Open <code>localhost:4000</code>. Edit <code>index.md</code> and save to see the browser reload.</p>
+</section>
