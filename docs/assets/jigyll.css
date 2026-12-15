@@ -84,12 +84,11 @@
 }
 
 [data-layout="splash"] .hero {
-  gap: 2rem;
-  padding-block: clamp(2rem, 6vw, 5rem);
+  padding-block: 2rem 0;
 }
 
-[data-layout="splash"] .hero-image {
-  width: min(100%, 42rem);
+.splash-pane .content-panel:has(#quickstart) {
+  border-top: 0;
 }
 
 [data-layout="splash"] .hero h1 {
@@ -115,61 +114,72 @@
 }
 
 .quickstart {
-  --wire: color-mix(in srgb, var(--primary) 65%, var(--border));
-  display: grid;
-  justify-items: center;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.875rem;
-  padding-block: 2rem 3.5rem;
-  text-align: center;
+  --rail: clamp(1.75rem, 7cqi, 2.5rem);
+  --ink: #52e6ff;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 36rem;
+  margin-inline: auto;
+  padding-bottom: 3.5rem;
 }
 
-.quickstart :is(h2, h3) {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  margin: 0;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.3;
+.quickstart-create {
+  --ink: #b1a3ff;
 }
 
-.quickstart h2 {
-  font-size: clamp(1.375rem, 3vw, 1.75rem);
+.quickstart-serve {
+  --ink: #49f1c5;
 }
 
-.quickstart h2 span {
-  display: grid;
-  place-items: center;
-  width: 1.875rem;
-  aspect-ratio: 1;
-  border: 1px solid var(--wire);
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--primary) 10%, var(--background));
-  color: var(--primary);
-  font: 600 0.9375rem var(--font-mono);
+[data-color-scheme="light"] .quickstart {
+  --ink: #006b83;
 }
 
-.quickstart p {
-  margin: 0;
-  font-size: 0.9375rem;
-  color: var(--muted-foreground);
+[data-color-scheme="light"] .quickstart-create {
+  --ink: #6943ae;
 }
 
-.quickstart a {
-  color: var(--foreground);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+[data-color-scheme="light"] .quickstart-serve {
+  --ink: #007458;
+}
+
+.quickstart-command {
+  position: relative;
+  padding-inline-start: calc(2 * var(--rail));
+  color: var(--ink);
+}
+
+.quickstart-command::before,
+.quickstart-command::after {
+  content: "";
+  position: absolute;
+  left: var(--rail);
+  bottom: 0.25rem;
+  border-left: 2px solid;
+}
+
+.quickstart-command::before {
+  top: 0;
+}
+
+.quickstart-command::after {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-bottom: 2px solid;
+  transform: translateX(-40%) rotate(-45deg);
 }
 
 #article .quickstart :is(pre, .code-frame) {
   margin: 0;
-  max-width: 100%;
-  min-width: 0;
 }
 
 #article .quickstart pre {
-  font-size: clamp(0.8125rem, 1.6vw, 0.875rem);
+  padding: 0.875rem 3rem 0.875rem 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 0.875rem;
+  line-height: 1.5rem;
 }
 
 #article .quickstart pre code {
@@ -177,86 +187,94 @@
   overflow-wrap: anywhere;
 }
 
-#article .quickstart .copy-button {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.quickstart h2:nth-of-type(2) {
-  padding-top: 2.5rem;
-  background: linear-gradient(var(--wire), var(--wire)) center top / 2px 1.625rem no-repeat;
-}
-
-.site-choices {
-  --stem: linear-gradient(var(--wire), var(--wire));
+.quickstart-card {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  gap: 0.75rem;
-  width: 100%;
-  padding-block: 1.25rem;
-  background: var(--stem) center top / 2px 1.25rem no-repeat,
-              var(--stem) center bottom / 2px 1.25rem no-repeat;
-}
-
-.site-choice {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto 1fr auto;
-  gap: 0.75rem;
-  width: 100%;
-  padding: 1.25rem;
-  background: var(--card);
-  border: 1px solid var(--border);
+  grid-template-columns: calc(2 * var(--rail)) 1fr auto;
+  align-items: center;
+  padding: 0.875rem 1rem 0.875rem 0;
+  background: color-mix(in srgb, var(--ink) 6%, var(--background));
+  border: 1px solid color-mix(in srgb, var(--ink) 42%, var(--background));
   border-radius: 0.875rem;
-  text-align: start;
 }
 
-.site-choice h3 {
+.quickstart h2 {
+  margin: 0;
   font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.025em;
 }
 
-.site-choice svg {
-  width: 1.375rem;
-  flex: none;
+.quickstart p {
+  margin: 0.125rem 0 0;
+  color: color-mix(in srgb, var(--foreground) 60%, var(--muted-foreground));
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.quickstart a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.quickstart-card svg {
+  justify-self: center;
+  width: 1.875rem;
   fill: none;
-  stroke: var(--primary);
-  stroke-width: 1.75;
+  stroke: var(--ink);
+  stroke-width: 1.6;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 
-@media (min-width: 44rem) {
-  .site-choices {
-    position: relative;
-    grid-template-columns: minmax(0, 1fr) 4rem minmax(0, 1fr);
-    gap: 0;
-    padding-block: 2.5rem;
-  }
+.quickstart-create label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  cursor: pointer;
+  font-size: 0.875rem;
+}
 
-  .site-choices > span {
-    align-self: center;
-  }
+.quickstart-create input {
+  appearance: none;
+  width: 2rem;
+  height: 1.125rem;
+  border: 1px solid;
+  border-radius: 1rem;
+  padding: 2px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
 
-  /* Connect the midpoint of each choice to the shared steps. */
-  .site-choices::before,
-  .site-choices::after {
-    content: "";
-    position: absolute;
-    inset-inline: calc(25% - 1rem);
-    top: 1.25rem;
-    height: 1.25rem;
-    border: 2px solid var(--wire);
-    border-bottom: 0;
-    border-radius: 0.875rem 0.875rem 0 0;
-  }
+.quickstart-create input::before {
+  content: "";
+  display: block;
+  height: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+}
 
-  .site-choices::after {
-    top: auto;
-    bottom: 1.25rem;
-    transform: rotate(180deg);
-  }
+.quickstart-create input:checked {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--background);
+}
 
+.quickstart-create input:checked::before {
+  margin-left: auto;
+}
+
+.quickstart-create:has(:checked) .blank-site,
+.quickstart-create:not(:has(:checked)) .themed-site {
+  display: none;
+}
+
+@container (max-width: 26rem) {
+  .quickstart-create label {
+    grid-column: 2;
+  }
 }
 
 .splash-performance-intro > p:not(.splash-eyebrow) {
@@ -298,8 +316,6 @@
 .perf-chart {
   margin: 0;
   padding: clamp(1rem, 3vw, 1.75rem);
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
 }
 
 .perf-chart figcaption {
@@ -407,8 +423,34 @@
 }
 
 @media (min-width: 50rem) {
-  [data-layout="splash"] .hero {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  /* Share the first row across Docside's hero and article panels so the
+     quickstart keeps the article's built-in command copy buttons. */
+  .splash-pane:has(#quickstart) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    align-items: center;
+    column-gap: clamp(2rem, 5vw, 4rem);
+    max-width: calc(74rem + 2 * var(--docside-content-pad-x));
+    margin-inline: auto;
+    padding: 0 var(--docside-content-pad-x) 7.5rem;
+  }
+
+  .splash-pane :is(.content-panel, .content-container):has(#quickstart),
+  .splash-pane #article:has(#quickstart) {
+    display: contents;
+  }
+
+  .splash-pane .content-panel:has(.hero),
+  .splash-pane .hero {
+    padding: 0;
+  }
+
+  .quickstart {
+    padding-block: clamp(3rem, 7vw, 6rem);
+  }
+
+  .splash-pane #article > :not(.quickstart) {
+    grid-column: 1 / -1;
   }
 
   .splash-performance {

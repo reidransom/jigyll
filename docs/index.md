@@ -6,11 +6,6 @@ nav_exclude: true
 hero:
   title: A static site generator in Go.
   tagline: Jigyll builds sites from Markdown, Liquid templates, and YAML front matter. It implements part of Jekyll; Ruby plugins are not supported.
-  image:
-    src: /assets/paper-dragon-beaker.webp
-    alt: A blue-and-white paper dragon wearing safety goggles and experimenting with a bubbling flask.
-    width: 971
-    height: 861
   actions:
     - text: Get started
       link: "#quickstart"
