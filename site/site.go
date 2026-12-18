@@ -29,6 +29,7 @@ type Site struct {
 	themeDir        string // absolute path to theme directory
 	remoteThemes    *remoteThemeResolver
 	hostedAssets    map[string]string // per-site hosted URLs remaining after local overrides
+	startupTheme    *resolvedTheme    // retained only across hosted preview reloads
 
 	docs               []Document // all documents, whether or not they are output
 	nonCollectionPages []Page

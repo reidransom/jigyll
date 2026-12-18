@@ -232,7 +232,7 @@ func (s *Server) reload(change site.FilesEvent) bool {
 		return true
 	}
 
-	replacement, err := current.ReloadedForEvent(change)
+	replacement, err := current.ReloadedForServe(change)
 	if err != nil {
 		s.reportReloadError(liveReload, err)
 		return false

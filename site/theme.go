@@ -13,6 +13,11 @@ func (s *Site) findTheme() error {
 	if s.cfg.Theme != "" && s.cfg.RemoteTheme != "" {
 		return fmt.Errorf("_config.yml cannot specify both theme and remote_theme")
 	}
+	if s.startupTheme != nil {
+		s.themeDir = s.startupTheme.dir
+		s.hostedAssets = s.startupTheme.assets
+		return nil
+	}
 	if s.cfg.RemoteTheme != "" {
 		spec, err := parseRemoteTheme(s.cfg.RemoteTheme)
 		if err != nil {

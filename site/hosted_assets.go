@@ -53,7 +53,7 @@ func readHostedAssets(dir, release string, maxBytes int64) (map[string]string, e
 // Locale sites publish to one destination, including static files read only
 // by the first locale. Each renderer already holds its site's own map.
 func applyAssetOverrides(sites ...*Site) {
-	if len(sites) == 0 || len(sites[0].hostedAssets) == 0 {
+	if len(sites) == 0 || sites[0].startupTheme != nil || len(sites[0].hostedAssets) == 0 {
 		return
 	}
 	local := make(map[string]bool)

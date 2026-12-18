@@ -389,4 +389,15 @@ func TestHostedThemeSharedLocaleOverride(t *testing.T) {
 	for _, path := range []string{"/guide/", "/de/willkommen/"} {
 		require.Contains(t, localizedServedContent(t, project, path), "/assets/site.css|"+server.URL+"/assets/remote.js")
 	}
+
+	// The new config has no release and the original override disappears.
+	// Development rebuilds still render with the startup release and links.
+	server.Close()
+	require.NoError(t, os.Remove(filepath.Join(root, "assets/site.css")))
+	writeThemeTestFile(t, root, "german.md", "---\nlang: de\npermalink: /willkommen/\nlayout: default\n---\nRevised")
+	fresh, _, err := project.RebuildDevelopment()
+	require.NoError(t, err)
+	content := localizedServedContent(t, fresh, "/de/willkommen/")
+	require.Contains(t, content, "Revised")
+	require.Contains(t, content, "/assets/site.css|"+server.URL+"/assets/remote.js")
 }

@@ -133,7 +133,13 @@ func (p *LocalizedProject) Rebuild() (*LocalizedProject, int, error) {
 // replacement development generation. The current project remains usable when
 // the rebuild fails.
 func (p *LocalizedProject) RebuildDevelopment() (*LocalizedProject, int, error) {
-	return p.rebuild(BuildLocalizedDevelopmentProject)
+	return p.rebuild(func(fresh *Site) (*LocalizedProject, int, error) {
+		// All locales share one release and the same published asset paths.
+		if len(p.project.prepared) > 0 {
+			fresh.retainHostedTheme(p.project.prepared[0])
+		}
+		return BuildLocalizedDevelopmentProject(fresh)
+	})
 }
 
 func (p *LocalizedProject) rebuild(build func(*Site) (*LocalizedProject, int, error)) (*LocalizedProject, int, error) {
@@ -538,6 +544,7 @@ func (p *localizationProject) prepareLocaleSite(stage string, sources map[string
 	}
 	site := New(p.base.flags)
 	site.remoteThemes = p.base.remoteThemes
+	site.startupTheme = p.base.startupTheme
 	site.cfg = derived
 	site.localeKey = locale.Key
 	site.localePrefix = localeRoutePrefix(p.base.cfg.Localization, locale)

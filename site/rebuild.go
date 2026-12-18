@@ -42,6 +42,36 @@ func (s *Site) Reloaded(paths []string) (*Site, error) {
 	return s, s.Read()
 }
 
+// ReloadedForServe keeps the startup release and asset links stable until
+// restart. Always build a fresh hosted site, even for incremental page edits,
+// so the serving renderer and its shared URL map remain read-only.
+func (s *Site) ReloadedForServe(event FilesEvent) (*Site, error) {
+	if s.hostedAssets == nil {
+		return s.ReloadedForEvent(event)
+	}
+	fresh, err := FromDirectory(s.SourceDir(), s.flags)
+	if err != nil {
+		return nil, err
+	}
+	fresh.retainHostedTheme(s)
+	return fresh, fresh.Read()
+}
+
+func (s *Site) retainHostedTheme(previous *Site) {
+	if previous.hostedAssets == nil {
+		return
+	}
+	s.startupTheme = &resolvedTheme{dir: previous.themeDir, assets: previous.hostedAssets}
+	// A switch to a local theme also takes effect on restart. Leave an
+	// invalid configuration with both keys for findTheme to reject.
+	if s.cfg.RemoteTheme == "" && s.cfg.Theme != "" {
+		s.cfg.Theme = ""
+		s.cfg.Set("theme", "")
+	}
+	s.cfg.RemoteTheme = previous.cfg.RemoteTheme
+	s.cfg.Set("remote_theme", s.cfg.RemoteTheme)
+}
+
 // ReloadedForEvent constructs a fresh site for topology changes or active
 // plugin exports so failed preparation cannot mutate the serving generation.
 func (s *Site) ReloadedForEvent(event FilesEvent) (*Site, error) {
