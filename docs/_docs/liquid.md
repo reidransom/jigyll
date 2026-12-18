@@ -44,6 +44,15 @@ for what each does.
 > - **`slugify` modes `ascii`, `latin`, and `none`** — `default`, `raw`, and
 >   `pretty` work.
 
+## URL filters
+
+`relative_url` applies the site's `baseurl`. `absolute_url` also includes the
+site's `url`. Both filters leave absolute and protocol-relative inputs such
+as `https://example.org/app.js` and `//example.org/app.js` unchanged.
+
+For [hosted themes](/docs/themes/#hosted-theme-releases), both filters return
+the full release URL for a listed asset unless the site publishes that path.
+
 ## Jekyll tags
 
 The Jekyll tags are all available:
@@ -99,6 +108,5 @@ Localized sites add `translation`, `localized_url`, and `translate`.
 catalog; it preserves query strings and fragments but rejects unknown internal
 routes. `translate` reads dotted keys from the active locale's message catalog.
 
-`relative_url` and `absolute_url` keep their existing base-path and deployment
-URL behavior; they do not select a locale. See
+`relative_url` and `absolute_url` do not select a locale. See
 [Localization](/docs/localization/) for the complete page and site contract.

@@ -184,7 +184,10 @@ func TestHostedManifest(t *testing.T) {
 		}
 		return readHostedAssets(dir, release, 1<<20)
 	}
-	for _, body := range []string{"", "{", "[]", "null", "{}", `{"assets":null}`, `{"assets":"assets/a"}`, `{"assets":[null]}`, `{"assets":[123]}`, `{"assets":[]}{}`} {
+	for _, body := range []string{
+		"", "{", "[]", "null", "{}", `{"Assets":[]}`, `{"assets":null}`, `{"assets":"assets/a"}`,
+		`{"assets":[null]}`, `{"assets":[123]}`, `{"assets":[]}{}`,
+	} {
 		_, err := read(body)
 		require.Error(t, err, body)
 	}
@@ -197,7 +200,7 @@ func TestHostedManifest(t *testing.T) {
 		_, err := read(fmt.Sprintf(`{"assets":[%q]}`, name))
 		require.Error(t, err, name)
 	}
-	assets, err := read(`{"assets":[]}`)
+	assets, err := read(`{"assets":[],"Assets":"ignored"}`)
 	require.NoError(t, err)
 	require.Empty(t, assets)
 	assets, err = read(`{"author":"theme","assets":["assets/fonts/inter.woff2","assets/my file.js"]}`)

@@ -68,7 +68,10 @@ func TestHostedThemeRedirects(t *testing.T) {
 	var hits atomic.Int32
 	other := httptest.NewTLSServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { hits.Add(1) }))
 	defer other.Close()
-	archive := remoteThemeArchiveBytes(t)
+	archive := remoteThemeArchiveWithFiles(t, map[string]string{
+		"theme.json":            `{"assets":["assets/style.css"]}`,
+		"_layouts/default.html": "layout",
+	})
 	log := make(chan string, 32)
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		log <- r.Method + " " + r.URL.Path
@@ -104,6 +107,9 @@ func TestHostedThemeRedirects(t *testing.T) {
 	require.Equal(t, archive, data)
 	require.Equal(t, "GET /A/theme.tar.gz", <-log)
 	require.Equal(t, "GET /archive", <-log)
+	theme, err := resolver.resolve(t.Context(), hostedSpec(t, server.URL+"/A"))
+	require.NoError(t, err)
+	require.Equal(t, server.URL+"/A/assets/style.css", theme.assets["/assets/style.css"])
 	_, err = fetch("/B")
 	require.ErrorContains(t, err, "must remain")
 	require.Zero(t, hits.Load())

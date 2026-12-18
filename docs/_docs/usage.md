@@ -62,11 +62,14 @@ shorthand or the full repository URL. Archive references accept `latest`
 Git. Git URLs retain the existing cloning workflow. Both select a local
 theme under `_theme/`. See [Start a new site](/docs/new/) for generated files,
 provenance, integrity limits, and theme requirements, and
-[Themes](/docs/themes/) for the separate pinned GitHub `remote_theme` setting.
+[Themes](/docs/themes/) for using `remote_theme` with a GitHub commit or
+an HTTPS release directory.
 
 ## `serve`
 
 Builds the site and serves it locally, rebuilding on change.
+For [hosted themes](/docs/themes/#hosted-theme-releases), restart the server
+after changing the release or adding or removing a local asset override.
 
 | Flag | Purpose |
 | --- | --- |

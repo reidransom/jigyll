@@ -3,6 +3,11 @@
 
 ## Unreleased
 
+* Use an HTTPS release directory in `remote_theme` to share templates and
+  browser assets across sites. Static and generated site files take precedence.
+* Preserve absolute and protocol-relative URLs in both `relative_url` and
+  `absolute_url` on all sites.
+
 ## 1.18.1 (Dec 12, 2026)
 
 * Fix a race in the reverse-proxy LiveReload test that could time out during

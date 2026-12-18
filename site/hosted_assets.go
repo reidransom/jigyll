@@ -23,17 +23,12 @@ func readHostedAssets(dir, release string, maxBytes int64) (map[string]string, e
 	if err != nil {
 		return nil, err
 	}
-	var manifest struct {
-		Assets []string `json:"assets"`
-	}
-	if err := json.Unmarshal(data, &manifest); err != nil {
+	names, err := manifestAssetPaths(data)
+	if err != nil {
 		return nil, err
 	}
-	if manifest.Assets == nil {
-		return nil, fmt.Errorf("expected an assets array")
-	}
-	assets := make(map[string]string, len(manifest.Assets))
-	for _, name := range manifest.Assets {
+	assets := make(map[string]string, len(names))
+	for _, name := range names {
 		if !strings.HasPrefix(name, "assets/") || !fs.ValidPath(name) ||
 			strings.ContainsAny(name, "?#") || !safeThemePath(name) {
 			return nil, fmt.Errorf("unsafe asset path %q", name)
@@ -47,6 +42,20 @@ func readHostedAssets(dir, release string, maxBytes int64) (map[string]string, e
 		assets["/"+name] = release + (&url.URL{Path: path, RawPath: name}).EscapedPath()
 	}
 	return assets, nil
+}
+
+// Look up the exact field name. Decoding into a struct would also match
+// unknown fields like "Assets" and allow them to replace the published list.
+func manifestAssetPaths(data []byte) ([]string, error) {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return nil, err
+	}
+	var paths []string
+	if err := json.Unmarshal(fields["assets"], &paths); err != nil || paths == nil {
+		return nil, fmt.Errorf("expected an assets array of strings")
+	}
+	return paths, nil
 }
 
 // applyAssetOverrides runs after post-read generators and before rendering.

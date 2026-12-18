@@ -1,17 +1,18 @@
 ---
 title: Themes
 permalink: /docs/themes/
-description: Using Jekyll themes with Jigyll — the _theme folder, Bundler fallback, and what's not supported.
+description: Use a local theme, a pinned GitHub commit or an HTTPS release with shared browser assets.
 ---
 
 Themes package layouts, includes, and stylesheets in a way that can be
 overridden by your site's content. A theme contributes its `_layouts`,
 `_includes`, `_sass`, and `assets` directories to your site's build.
 
-Jigyll supports two separate theme mechanisms:
+Choose one theme setting in `_config.yml`.
 
 - `theme` selects a local `_theme/<name>` directory or a Bundler theme.
-- `remote_theme` downloads a pinned GitHub theme source archive.
+- `remote_theme` selects a pinned GitHub commit or a
+  [hosted theme release](#hosted-theme-releases).
 
 Do not configure both keys. A build with both fails with:
 
@@ -129,16 +130,142 @@ Alternatively, configure `remote_theme` with an immutable GitHub commit:
 remote_theme: just-the-docs/just-the-docs@394d6c0ec33852f8e593145d21344a955e908acb
 ```
 
-The exact accepted syntax is `owner/repository@<40-character-hex-SHA>`.
-Branches, tags, shortened SHAs, omitted revisions, URLs, and non-GitHub hosts
-are intentionally unsupported. Jigyll constructs the archive request itself
-for `https://codeload.github.com`; configuration cannot choose another host.
+For GitHub, use `owner/repository@<40-character-hex-SHA>`. Jigyll requires a
+full commit SHA and downloads the archive from `https://codeload.github.com`.
+Branches, tags and shortened SHAs are unsupported in this setting.
 
 The first build downloads and validates the archive, so it requires network
 access. Validated themes are cached at
 `<user-cache-dir>/jigyll/themes/<sha256-normalized-spec>/` (`$XDG_CACHE_HOME`
 on Linux). Subsequent builds use that immutable cache entry without Git,
 submodule checkout, or another download.
+
+## Hosted theme releases
+
+A homepage and documentation site can share one set of templates and
+browser assets. Set `remote_theme` in each site's `_config.yml` to the
+publisher's release directory, then run `jigyll build`.
+
+```yaml
+remote_theme: https://cdn.example.org/releases/Spring/
+```
+
+Jigyll downloads `theme.tar.gz` from that directory and reads the layouts,
+includes, Sass partials and local assets inside it. The browser loads the
+files listed in `theme.json` directly from the release directory. Only use
+a publisher you trust to provide templates and scripts for your site.
+
+The URL must use HTTPS and have a host. Leave out credentials, query strings
+and fragments. The trailing slash is optional. Archive redirects must stay
+on the same HTTPS host and effective port. The original directory still
+determines the asset URLs.
+
+### Upgrade or roll back
+
+Change `remote_theme` to another release directory and rebuild. To roll back,
+restore the previous URL and rebuild. **Restart `jigyll serve`** after changing
+the release or adding or removing an asset override. Page edits still reload
+with the templates and asset routing selected at startup.
+
+Jigyll keys its theme cache by the full directory URL with a trailing slash.
+Path case matters. `Spring` and `spring` are separate releases. A valid cache
+entry lets other sites on the same machine reuse the archive's contents and
+lets you build offline. Browsers still need access to the hosted files.
+
+### Override a hosted asset
+
+Keep using the existing URL filters in layouts and includes.
+
+{% raw %}
+```liquid
+{{ '/assets/docside.css' | relative_url }}
+{{ '/assets/docside.css' | absolute_url }}
+```
+{% endraw %}
+
+If the manifest lists `assets/docside.css`, both expressions produce
+`https://cdn.example.org/releases/Spring/assets/docside.css`. Jigyll skips
+that file when writing `_site`.
+
+To replace the stylesheet, supply `assets/docside.css` or compile
+`assets/docside.scss` with front matter. The site's published path wins.
+For a site with `url: https://example.org` and `baseurl: /cli`, the two
+expressions now produce `/cli/assets/docside.css` and
+`https://example.org/cli/assets/docside.css`.
+
+Only exact matches use the release URL. An ordinary page such as `/usage/`
+still becomes `/cli/usage/` with `relative_url`. Both filters preserve query
+strings and fragments on hosted links. An archive-local SVG sprite can use
+`/cli/assets/icons.svg#icon` so the browser can load it from the site's origin.
+
+### Package a release
+
+Run this example in an empty directory. It creates a layout, a shared
+include, a local SVG sprite and a hosted stylesheet.
+
+{% raw %}
+```sh
+release=releases/Spring
+mkdir -p theme/_layouts theme/_includes theme/assets "$release/assets"
+cat > theme/theme.json <<'JSON'
+{"assets":["assets/docside.css"]}
+JSON
+cat > theme/_includes/head.html <<'HTML'
+<link rel="stylesheet" href="{{ '/assets/docside.css' | relative_url }}">
+HTML
+cat > theme/_layouts/default.html <<'HTML'
+<!doctype html>
+<head>{% include head.html %}</head>
+<body>Spring {{ content }}</body>
+HTML
+printf '%s\n' '<svg xmlns="http://www.w3.org/2000/svg"><symbol id="icon"/></svg>' > theme/assets/icons.svg
+printf '%s\n' 'body { color: navy }' > "$release/assets/docside.css"
+tar -czf "$release/theme.tar.gz" theme
+```
+{% endraw %}
+
+Publish the contents of `releases/Spring/` together.
+
+```text
+Spring/
+├── theme.tar.gz
+│   └── theme/
+│       ├── theme.json
+│       ├── _layouts/default.html
+│       ├── _includes/head.html
+│       └── assets/icons.svg
+└── assets/docside.css
+```
+
+Use one enclosing directory in the archive. Include a regular
+`_layouts/default.html` and a `theme.json` object. Its required `assets`
+array lists release-relative file paths under `assets/`. The `version`
+field is optional and Jigyll ignores extra fields. Use plain file paths
+without leading slashes, traversal, query strings or fragments. Jigyll
+rejects a release that also ships a listed file inside the archive.
+
+Give each release a new directory. A date, commit hash or custom name works.
+Replacing a published directory can leave cached templates pointing to
+incompatible new files. Verify the files before publishing. Jigyll checks
+the archive and manifest locally and makes no requests for listed assets.
+
+### Load fonts and palette data
+
+Keep fonts in the locations referenced by the hosted stylesheet. For example,
+`url(fonts/inter.woff2)` in `assets/docside.css` resolves under `assets/fonts/`.
+A relative `fetch()` in a browser window uses the page's base URL. In a
+JavaScript module, resolve palette data against the hosted module instead.
+
+```js
+const palette = new URL('themes/index.json', import.meta.url)
+const response = await fetch(palette)
+```
+
+For a classic script, capture `document.currentScript.src` while the script
+executes and use it as the base URL. Configure the host to send an
+`Access-Control-Allow-Origin` response header for fonts and palette JSON
+that permits each site's origin. Public files fetched without credentials
+can use `Access-Control-Allow-Origin: *`.
 
 ## What a theme provides
 

@@ -99,7 +99,7 @@ independently trusted expected checksum or proof of publisher identity.
 Provider-generated archives of the same commit are not promised to remain
 byte-identical. Provenance is an installation record, not an updater or a
 build-time network dependency. See [Themes](/docs/themes/) for the distinction
-between installed local themes and pinned GitHub `remote_theme`.
+between installed local themes, pinned GitHub commits and hosted releases.
 
 ## Start blank
 
