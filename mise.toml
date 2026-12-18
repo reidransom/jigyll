@@ -1,5 +1,8 @@
 [tools]
+go = "1.26.1"
 "github:sass/dart-sass" = "1.102.0"
+"github:reidransom/cdnware" = { version = "0.2.3", matching = "cdnware" }
+"github:reidransom/takeoff" = { version = "0.8.1", matching = "takeoff-v" }
 
 [tasks.test]
 description = "Run tests"
@@ -74,6 +77,39 @@ description = "Publish the prepared documentation site with Takeoff"
 depends = ["docs-prepare"]
 dir = "docs"
 run = "takeoff"
+
+[tasks.preview]
+description = "Start the documentation site's Local Preview for pFly"
+dir = "docs"
+run = '''
+set -e
+go build -mod=readonly -o ../jigyll .. >&2
+exec ../jigyll up --json
+'''
+
+[tasks.local-status]
+description = "Report the documentation site's Local Preview status for pFly"
+dir = "docs"
+run = "go run -mod=readonly .. status --json"
+
+[tasks.remote-status]
+description = "Report Shared Preview and Live Website status for pFly"
+dir = "docs"
+run = "takeoff site-status --json"
+
+[tasks.deploy]
+description = "Build and deploy the documentation site for the current Git branch"
+dir = "docs"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+takeoff prepare-deploy --verify-git >&2
+cdn_url=$(takeoff cdn-url)
+go build -mod=readonly -o ../jigyll .. >&2
+../jigyll build -q >&2
+cdnware --cdn "$cdn_url" _site >&2
+exec takeoff push --json --verify-git
+'''
 
 [tasks.pages-build]
 description = "Build a site with the pinned GitHub Pages environment"
