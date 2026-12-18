@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -41,7 +42,7 @@ func TestRemoteThemeResolverCache(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, first, second)
 	require.EqualValues(t, 1, requests.Load())
-	require.True(t, validRemoteThemeCache(first))
+	require.True(t, validRemoteThemeCache(first.dir))
 }
 
 func TestRemoteThemeResolverCacheConcurrent(t *testing.T) {
@@ -55,7 +56,7 @@ func TestRemoteThemeResolverCacheConcurrent(t *testing.T) {
 
 	resolver := testRemoteThemeResolver(t, server.URL)
 	spec := remoteThemeSpec{Owner: "owner", Repo: "repo", Ref: "0123456789012345678901234567890123456789"}
-	paths := make([]string, 2)
+	paths := make([]resolvedTheme, 2)
 	errs := make([]error, 2)
 	var group sync.WaitGroup
 	for i := range paths {
@@ -139,7 +140,7 @@ func TestRemoteThemeResolverReplacesCorruptCache(t *testing.T) {
 
 	resolved, err := resolver.resolve(context.Background(), spec)
 	require.NoError(t, err)
-	require.Equal(t, cachePath, resolved)
+	require.Equal(t, cachePath, resolved.dir)
 	require.EqualValues(t, 1, requests.Load())
 	require.True(t, validRemoteThemeCache(cachePath))
 }
@@ -172,4 +173,95 @@ func remoteThemeArchiveWithFiles(t *testing.T, files map[string]string) []byte {
 	require.NoError(t, writer.Close())
 	require.NoError(t, compressed.Close())
 	return archive.Bytes()
+}
+
+func TestHostedManifest(t *testing.T) {
+	dir := t.TempDir()
+	const release = "https://cdn.example/Spring/"
+	read := func(body string) (map[string]string, error) {
+		if body != "" {
+			writeThemeTestFile(t, dir, "theme.json", body)
+		}
+		return readHostedAssets(dir, release, 1<<20)
+	}
+	for _, body := range []string{"", "{", "[]", "null", "{}", `{"assets":null}`, `{"assets":"assets/a"}`, `{"assets":[null]}`, `{"assets":[123]}`, `{"assets":[]}{}`} {
+		_, err := read(body)
+		require.Error(t, err, body)
+	}
+	for _, name := range []string{
+		"", "fonts/inter.woff2", "assets-old/x", "/assets/x", "//other.example/x",
+		"https://other.example/x", "assets/", "assets//a", "assets/a/", "assets/./a", "assets/../x",
+		"assets/%2e%2e/x", "assets/a%2fb", "assets/a%5Cb", "assets/..\\x", "assets/%252e%252e/x",
+		"assets/%00", "assets/%zz", "assets/x?v=1", "assets/x#frag",
+	} {
+		_, err := read(fmt.Sprintf(`{"assets":[%q]}`, name))
+		require.Error(t, err, name)
+	}
+	assets, err := read(`{"assets":[]}`)
+	require.NoError(t, err)
+	require.Empty(t, assets)
+	assets, err = read(`{"author":"theme","assets":["assets/fonts/inter.woff2","assets/my file.js"]}`)
+	require.NoError(t, err)
+	require.Equal(t, map[string]string{
+		"/assets/fonts/inter.woff2": release + "assets/fonts/inter.woff2",
+		"/assets/my file.js":        release + "assets/my%20file.js",
+	}, assets)
+}
+
+func TestHostedThemeCache(t *testing.T) {
+	files := map[string]string{"_layouts/default.html": "A", "theme.json": `{"assets":["assets/docside.css"]}`}
+	good := remoteThemeArchiveWithFiles(t, files)
+	files["assets/docside.css"] = "local"
+	conflict := remoteThemeArchiveWithFiles(t, files)
+	var mu sync.Mutex
+	var requests []string
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		requests = append(requests, r.Method+" "+r.URL.Path)
+		switch r.URL.Path {
+		case "/Spring/theme.tar.gz":
+			_, _ = w.Write(good)
+		case "/spring/theme.tar.gz":
+			_, _ = w.Write(conflict)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+	resolver := hostedResolver(t, server)
+	spec := hostedSpec(t, server.URL+"/Spring")
+	var first, second resolvedTheme
+	var err1, err2 error
+	var group sync.WaitGroup
+	group.Go(func() { first, err1 = resolver.resolve(t.Context(), spec) })
+	group.Go(func() { second, err2 = resolver.resolve(t.Context(), spec) })
+	group.Wait()
+	require.NoError(t, err1)
+	require.NoError(t, err2)
+	require.Equal(t, first, second)
+	require.Equal(t, server.URL+"/Spring/assets/docside.css", first.assets["/assets/docside.css"])
+	writeThemeTestFile(t, first.dir, "theme.json", "{}")
+	restored, err := resolver.resolve(t.Context(), spec)
+	require.NoError(t, err)
+	require.Equal(t, first, restored)
+
+	bad := hostedSpec(t, server.URL+"/spring/")
+	_, err = resolver.resolve(t.Context(), bad)
+	require.ErrorContains(t, err, "assets/docside.css")
+	require.NoDirExists(t, filepath.Join(resolver.cacheRoot, remoteThemeCacheKey(bad)))
+	remnants, err := filepath.Glob(filepath.Join(resolver.cacheRoot, ".remote-theme-*"))
+	require.NoError(t, err)
+	require.Empty(t, remnants)
+	server.Close()
+	require.Equal(t, []string{"GET /Spring/theme.tar.gz", "GET /Spring/theme.tar.gz", "GET /spring/theme.tar.gz"}, requests)
+
+	offline := newRemoteThemeResolver()
+	offline.cacheRoot = resolver.cacheRoot
+	cached, err := offline.resolve(t.Context(), hostedSpec(t, spec.ReleaseURL))
+	require.NoError(t, err)
+	require.Equal(t, first, cached)
+	layout, err := os.ReadFile(filepath.Join(cached.dir, "_layouts/default.html"))
+	require.NoError(t, err)
+	require.Equal(t, "A", string(layout))
 }

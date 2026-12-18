@@ -18,11 +18,11 @@ func (s *Site) findTheme() error {
 		if err != nil {
 			return fmt.Errorf("resolve remote theme %q: %w", s.cfg.RemoteTheme, err)
 		}
-		themeDir, err := s.remoteThemes.resolve(context.Background(), spec)
+		theme, err := s.remoteThemes.resolve(context.Background(), spec)
 		if err != nil {
 			return fmt.Errorf("resolve remote theme %q: %w", s.cfg.RemoteTheme, err)
 		}
-		s.themeDir = themeDir
+		s.themeDir = theme.dir
 		return nil
 	}
 	return s.findLocalOrBundledTheme()
