@@ -55,7 +55,10 @@ func (r *remoteThemeResolver) themeCacheRoot() (string, error) {
 }
 
 func remoteThemeCacheKey(spec remoteThemeSpec) string {
-	normalized := strings.ToLower(spec.Owner) + "/" + strings.ToLower(spec.Repo) + "@" + strings.ToLower(spec.Ref)
+	normalized := spec.ReleaseURL
+	if normalized == "" {
+		normalized = strings.ToLower(spec.Owner) + "/" + strings.ToLower(spec.Repo) + "@" + strings.ToLower(spec.Ref)
+	}
 	digest := sha256.Sum256([]byte(normalized))
 	return hex.EncodeToString(digest[:])
 }
@@ -80,7 +83,7 @@ func (r *remoteThemeResolver) materializeRemoteTheme(ctx context.Context, spec r
 	}
 	defer os.RemoveAll(work)
 	archivePath := filepath.Join(work, "archive.tar.gz")
-	if _, err := themearchive.Download(ctx, r.client, r.archiveURL(spec), archivePath, r.limits); err != nil {
+	if _, err := themearchive.Download(ctx, r.downloadClient(spec), r.archiveURL(spec), archivePath, r.limits); err != nil {
 		return fmt.Errorf("download remote theme: %w", err)
 	}
 	temporaryTheme := filepath.Join(work, "theme")

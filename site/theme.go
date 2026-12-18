@@ -14,7 +14,7 @@ func (s *Site) findTheme() error {
 		return fmt.Errorf("_config.yml cannot specify both theme and remote_theme")
 	}
 	if s.cfg.RemoteTheme != "" {
-		spec, err := parseRemoteTheme(s.cfg.RemoteTheme)
+		spec, err := parseGitHubTheme(s.cfg.RemoteTheme)
 		if err != nil {
 			return fmt.Errorf("resolve remote theme %q: %w", s.cfg.RemoteTheme, err)
 		}

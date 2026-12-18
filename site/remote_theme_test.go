@@ -27,7 +27,7 @@ func TestParseRemoteTheme(t *testing.T) {
 		{name: "branch", raw: "owner/repo@main", err: "40-character hexadecimal"},
 		{name: "missing owner", raw: "/repo@" + sha, err: "owner must be"},
 		{name: "missing repository", raw: "owner/@" + sha, err: "repository must be"},
-		{name: "URL", raw: "https://github.com/owner/repo@" + sha, err: "repository must be owner/repository"},
+		{name: "URL", raw: "https://github.com/owner/repo@" + sha, want: remoteThemeSpec{ReleaseURL: "https://github.com/owner/repo@" + sha + "/"}},
 		{name: "extra path", raw: "owner/repo/extra@" + sha, err: "repository must be owner/repository"},
 		{name: "traversal owner", raw: "../repo@" + sha, err: "owner must be a GitHub path segment"},
 		{name: "traversal repository", raw: "owner/..@" + sha, err: "repository must be a GitHub path segment"},
