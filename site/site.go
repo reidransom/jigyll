@@ -28,6 +28,7 @@ type Site struct {
 	pluginInstances map[string]plugins.Plugin
 	themeDir        string // absolute path to theme directory
 	remoteThemes    *remoteThemeResolver
+	hostedAssets    map[string]string // per-site hosted URLs remaining after local overrides
 
 	docs               []Document // all documents, whether or not they are output
 	nonCollectionPages []Page
@@ -224,6 +225,7 @@ func (s *Site) initializeRenderers() (err error) {
 	options := renderers.Options{
 		RelativeFilenameToURL: s.FilenameURLPath,
 		ThemeDir:              s.themeDir,
+		HostedAssets:          s.hostedAssets,
 		Localization:          s.localizationContext,
 	}
 	s.renderer, err = renderers.New(s.cfg, options)

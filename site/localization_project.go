@@ -502,6 +502,7 @@ func (p *localizationProject) prepareLocalizedGeneration(stage string) error {
 	if err := p.prepareLocaleSites(stage, p.localizedInputs()); err != nil {
 		return err
 	}
+	applyAssetOverrides(p.prepared...)
 	if err := p.bindLocalizationContexts(); err != nil {
 		return err
 	}
@@ -536,6 +537,7 @@ func (p *localizationProject) prepareLocaleSite(stage string, sources map[string
 		derived.Destination = stage
 	}
 	site := New(p.base.flags)
+	site.remoteThemes = p.base.remoteThemes
 	site.cfg = derived
 	site.localeKey = locale.Key
 	site.localePrefix = localeRoutePrefix(p.base.cfg.Localization, locale)

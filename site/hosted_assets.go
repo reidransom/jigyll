@@ -44,7 +44,33 @@ func readHostedAssets(dir, release string, maxBytes int64) (map[string]string, e
 		} else if !os.IsNotExist(err) {
 			return nil, err
 		}
-		assets["/"+path] = release + (&url.URL{Path: path, RawPath: name}).EscapedPath()
+		assets["/"+name] = release + (&url.URL{Path: path, RawPath: name}).EscapedPath()
 	}
 	return assets, nil
+}
+
+// applyAssetOverrides runs after post-read generators and before rendering.
+// Locale sites publish to one destination, including static files read only
+// by the first locale. Each renderer already holds its site's own map.
+func applyAssetOverrides(sites ...*Site) {
+	if len(sites) == 0 || len(sites[0].hostedAssets) == 0 {
+		return
+	}
+	local := make(map[string]bool)
+	for _, s := range sites {
+		for _, d := range s.Routes {
+			path := filepath.ToSlash(destinationRelativePath(d))
+			if strings.HasPrefix(path, "/assets/") {
+				local[path] = true
+			}
+		}
+	}
+	for _, s := range sites {
+		for name := range s.hostedAssets {
+			path, _ := url.PathUnescape(name)
+			if local[path] {
+				delete(s.hostedAssets, name)
+			}
+		}
+	}
 }

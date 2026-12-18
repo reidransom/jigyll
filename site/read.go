@@ -62,6 +62,7 @@ func (s *Site) Read() error {
 	if s.localeKey != "" {
 		return nil
 	}
+	applyAssetOverrides(s)
 	return s.prepareArtifacts()
 }
 
