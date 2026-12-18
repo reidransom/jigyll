@@ -3,10 +3,16 @@
 
 ## Unreleased
 
+## 1.19.0 (Dec 18, 2026)
+
 * Use an HTTPS release directory in `remote_theme` to share templates and
   browser assets across sites. Static and generated site files take precedence.
+  Restart `jigyll serve` after changing the release or adding or removing a
+  local asset override.
 * Preserve absolute and protocol-relative URLs in both `relative_url` and
   `absolute_url` on all sites.
+* Add a quickstart to the documentation homepage and pFly tasks for
+  previewing and publishing the docs.
 
 ## 1.18.1 (Dec 12, 2026)
 
