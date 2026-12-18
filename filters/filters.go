@@ -25,6 +25,12 @@ import (
 // AddJekyllFilters adds the Jekyll filters to the Liquid engine. Sass include
 // paths are used to resolve imports in strings passed through scssify.
 func AddJekyllFilters(e *liquid.Engine, c *config.Config, sassIncludePaths ...string) {
+	AddJekyllFiltersWithAssets(e, c, nil, sassIncludePaths...)
+}
+
+// AddJekyllFiltersWithAssets also resolves hosted paths for one rendering engine.
+// The map contains site paths with a leading slash and their absolute asset URLs.
+func AddJekyllFiltersWithAssets(e *liquid.Engine, c *config.Config, assets map[string]string, sassIncludePaths ...string) {
 	// array filters
 	e.RegisterFilter("array_to_sentence_string", arrayToSentenceStringFilter)
 	// TODO doc neither Liquid nor Jekyll docs this, but it appears to be present
@@ -84,7 +90,7 @@ func AddJekyllFilters(e *liquid.Engine, c *config.Config, sassIncludePaths ...st
 	})
 
 	// strings
-	registerURLFilters(e, c)
+	registerURLFilters(e, c, assets)
 	e.RegisterFilter("jsonify", json.Marshal)
 	e.RegisterFilter("markdownify", markdownify)
 	e.RegisterFilter("normalize_whitespace", func(s string) string {

@@ -30,7 +30,7 @@ func TestRelativeURL(t *testing.T) {
 		{name: "unicode input", input: "错误.html", want: "/%E9%94%99%E8%AF%AF.html"},
 		{name: "escaped input", input: "assets/%E2%9C%93.html", want: "/assets/%E2%9C%93.html"},
 		{name: "query and fragment", input: "assets/app.css?version=1#main", want: "/assets/app.css?version=1#main"},
-		{name: "protocol relative input", baseURL: "/docs", input: "//example.com/", want: "/docs//example.com/"},
+		{name: "protocol relative input", baseURL: "/docs", input: "//example.com/", want: "//example.com/"},
 		{name: "https absolute input", baseURL: "/docs", input: "https://example.com/path", want: "https://example.com/path"},
 		{name: "file absolute input", baseURL: "/docs", input: "file:///tmp/file.html", want: "file:///tmp/file.html"},
 		{name: "mailto absolute input", baseURL: "/docs", input: "mailto:user@example.com", want: "mailto:user@example.com"},
@@ -39,7 +39,8 @@ func TestRelativeURL(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := relativeURL(tt.baseURL, tt.input)
+			urls := urlFilters{cfg: &config.Config{BaseURL: tt.baseURL}}
+			got, err := urls.relativeURL(tt.input)
 			if tt.wantErr {
 				require.Error(t, err)
 				return
@@ -93,4 +94,41 @@ func requireURLTemplateRender(t *testing.T, baseURL, absoluteURL, tmpl, want str
 	data, err := engine.ParseAndRender([]byte(tmpl), nil)
 	require.NoErrorf(t, err, tmpl)
 	require.Equalf(t, want, strings.TrimSpace(string(data)), tmpl)
+}
+
+func TestHostedURLFilters(t *testing.T) {
+	const origin = "https://site.example"
+	const css = "https://cdn.example/Spring/assets/docside.css"
+	cfg := config.Default()
+	cfg.AbsoluteURL = origin
+	cfg.BaseURL = "/cli"
+	for _, assets := range []map[string]string{nil, {"/assets/docside.css": css}} {
+		engine := liquid.NewEngine()
+		AddJekyllFiltersWithAssets(engine, &cfg, assets)
+		check := func(input, relative, absolute string) {
+			t.Helper()
+			got, err := engine.ParseAndRender([]byte(`{{ path | relative_url }}|{{ path | absolute_url }}`), liquid.Bindings{"path": input})
+			require.NoError(t, err)
+			require.Equal(t, relative+"|"+absolute, string(got), input)
+		}
+		for _, input := range []string{
+			"https://other.example/assets/docside.css", "//other.example/assets/docside.css",
+			"mailto:dev@example.org", "https://other.example/x?q=1#main",
+		} {
+			check(input, input, input)
+		}
+		for _, input := range []string{
+			"/assets/Docside.css", "/assets/docside.css.map", "/assets%2Fdocside.css",
+			"/assets/file-tree-icons.svg#icon", "/usage/",
+		} {
+			check(input, "/cli"+input, origin+"/cli"+input)
+		}
+		if assets != nil {
+			check("assets/docside.css", css, css)
+			check("/assets/docside.css?v=2#main", css+"?v=2#main", css+"?v=2#main")
+			check("assets/docside.css?x=%2F#", css+"?x=%2F#", css+"?x=%2F#")
+		} else {
+			check("assets/docside.css", "/cli/assets/docside.css", origin+"/cli/assets/docside.css")
+		}
+	}
 }

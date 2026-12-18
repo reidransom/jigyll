@@ -176,3 +176,27 @@ func writePipelineTestFile(t *testing.T, root, name, content string) {
 	require.NoError(t, os.MkdirAll(filepath.Dir(filename), 0o755))
 	require.NoError(t, os.WriteFile(filename, []byte(content), 0o644))
 }
+
+func TestHostedAssetsAreLocalToRenderer(t *testing.T) {
+	cfg := config.Default()
+	cfg.Source = t.TempDir()
+	cfg.AbsoluteURL = "https://site.example"
+	cfg.BaseURL = "/cli"
+	const hosted = "https://cdn.example/A/assets/docside.css"
+	remote, err := New(cfg, Options{HostedAssets: map[string]string{"/assets/docside.css": hosted}})
+	require.NoError(t, err)
+	local, err := New(cfg, Options{})
+	require.NoError(t, err)
+	const src = `{{ '/assets/docside.css?v=2#main' | relative_url }}|{{ 'assets/docside.css' | absolute_url }}`
+	for _, tc := range []struct {
+		manager *Manager
+		want    string
+	}{
+		{remote, hosted + "?v=2#main|" + hosted},
+		{local, "/cli/assets/docside.css?v=2#main|https://site.example/cli/assets/docside.css"},
+	} {
+		out, err := tc.manager.RenderTemplate([]byte(src), nil, "index.html", 1)
+		require.NoError(t, err)
+		require.Equal(t, tc.want, string(out))
+	}
+}

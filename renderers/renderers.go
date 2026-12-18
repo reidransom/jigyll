@@ -48,6 +48,7 @@ type Manager struct {
 type Options struct {
 	RelativeFilenameToURL tags.LinkTagHandler
 	ThemeDir              string
+	HostedAssets          map[string]string
 	// Localization registers catalog-aware Liquid filters for one locale site.
 	// It must be supplied before this manager creates its Liquid engine.
 	Localization filters.LocalizationContext
@@ -194,7 +195,7 @@ func (p *Manager) makeLiquidEngine() *liquid.Engine {
 	if !p.cfg.Liquid.StrictFilters {
 		engine.LaxFilters()
 	}
-	filters.AddJekyllFilters(engine, &p.cfg, p.SassIncludePaths()...)
+	filters.AddJekyllFiltersWithAssets(engine, &p.cfg, p.HostedAssets, p.SassIncludePaths()...)
 	if p.Localization != nil {
 		filters.AddLocalizationFilters(engine, p.Localization)
 	}

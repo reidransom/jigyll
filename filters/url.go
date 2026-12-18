@@ -9,25 +9,54 @@ import (
 	"github.com/reidransom/liquid"
 )
 
-func registerURLFilters(e *liquid.Engine, c *config.Config) {
-	e.RegisterFilter("absolute_url", func(s string) string {
-		return utils.URLJoin(c.AbsoluteURL, c.BaseURL, s)
-	})
-	e.RegisterFilter("relative_url", func(s string) (string, error) {
-		return relativeURL(c.BaseURL, s)
-	})
+type urlFilters struct {
+	cfg    *config.Config
+	assets map[string]string
 }
 
-func relativeURL(baseURL, input string) (string, error) {
-	inputURL, err := url.Parse(input)
+func registerURLFilters(e *liquid.Engine, c *config.Config, assets map[string]string) {
+	urls := urlFilters{cfg: c, assets: assets}
+	e.RegisterFilter("absolute_url", urls.absoluteURL)
+	e.RegisterFilter("relative_url", urls.relativeURL)
+}
+
+// External and hosted references bypass both the site origin and baseurl.
+func (f urlFilters) resolve(input string) (string, bool, error) {
+	u, err := url.Parse(input)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
-	if inputURL.IsAbs() {
-		return input, nil
+	if u.IsAbs() || u.Host != "" {
+		return input, true, nil
+	}
+	if len(f.assets) == 0 {
+		return "", false, nil
 	}
 
-	baseURL = ensureLeadingSlash(strings.TrimSuffix(baseURL, "/"))
+	// Compare the original path exactly. Keep even empty delimiters and the
+	// original escaping in the query and fragment.
+	end := strings.IndexAny(input, "?#")
+	if end < 0 {
+		end = len(input)
+	}
+	if hosted, ok := f.assets[ensureLeadingSlash(input[:end])]; ok {
+		return hosted + input[end:], true, nil
+	}
+	return "", false, nil
+}
+
+func (f urlFilters) absoluteURL(input string) string {
+	if resolved, ok, _ := f.resolve(input); ok {
+		return resolved
+	}
+	return utils.URLJoin(f.cfg.AbsoluteURL, f.cfg.BaseURL, input)
+}
+
+func (f urlFilters) relativeURL(input string) (string, error) {
+	if resolved, ok, err := f.resolve(input); ok || err != nil {
+		return resolved, err
+	}
+	baseURL := ensureLeadingSlash(strings.TrimSuffix(f.cfg.BaseURL, "/"))
 	input = ensureLeadingSlash(input)
 	var combined strings.Builder
 	combined.Grow(len(baseURL) + len(input))
