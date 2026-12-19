@@ -116,3 +116,55 @@ func TestHostedThemeRedirects(t *testing.T) {
 	_, err = fetch("/loop")
 	require.ErrorContains(t, err, "too many")
 }
+
+func TestHostedThemePackRoundTrip(t *testing.T) {
+	src := filepath.Join(t.TempDir(), "src")
+	files := map[string]string{
+		"_layouts/default.html":      "<!doctype html>{{ content }}",
+		"_includes/head.html":        "<link rel=\"stylesheet\" href=\"{{ '/assets/style.css' | relative_url }}\">",
+		"assets/style.css":           "body { color: navy; }",
+		"assets/themes/index.json":   `[{"name":"pfly"}]`,
+		"assets/other/index.json":    `{"nested":true}`,
+		"assets/file-tree-icons.svg": "<svg/>",
+	}
+	for rel, content := range files {
+		p := filepath.Join(src, filepath.FromSlash(rel))
+		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o755))
+		require.NoError(t, os.WriteFile(p, []byte(content), 0o644))
+	}
+
+	outRoot := t.TempDir()
+	first := filepath.Join(outRoot, "v1")
+	second := filepath.Join(outRoot, "v2")
+	res1, err := themearchive.Pack(themearchive.PackOptions{
+		Source:      src,
+		Destination: first,
+		LocalAssets: []string{"assets/file-tree-icons.svg"},
+	})
+	require.NoError(t, err)
+	res2, err := themearchive.Pack(themearchive.PackOptions{
+		Source:      src,
+		Destination: second,
+		LocalAssets: []string{"assets/file-tree-icons.svg"},
+	})
+	require.NoError(t, err)
+	require.Equal(t, res1.Checksums, res2.Checksums)
+
+	extracted := filepath.Join(t.TempDir(), "extracted")
+	require.NoError(t, themearchive.Extract(filepath.Join(first, "theme.tar.gz"), extracted, themearchive.DefaultLimits()))
+	assets, err := readHostedAssets(extracted, "https://cdn.example/pfly-theme/v1/", themearchive.DefaultLimits().FileBytes)
+	require.NoError(t, err)
+	require.Equal(t, map[string]string{
+		"/assets/other/index.json":  "https://cdn.example/pfly-theme/v1/assets/other/index.json",
+		"/assets/style.css":         "https://cdn.example/pfly-theme/v1/assets/style.css",
+		"/assets/themes/index.json": "https://cdn.example/pfly-theme/v1/assets/themes/index.json",
+	}, assets)
+	for _, rel := range []string{"assets/other/index.json", "assets/style.css", "assets/themes/index.json"} {
+		got, err := os.ReadFile(filepath.Join(first, filepath.FromSlash(rel)))
+		require.NoError(t, err)
+		require.Equal(t, files[rel], string(got))
+	}
+	gotLocal, err := os.ReadFile(filepath.Join(extracted, "assets", "file-tree-icons.svg"))
+	require.NoError(t, err)
+	require.Equal(t, files["assets/file-tree-icons.svg"], string(gotLocal))
+}

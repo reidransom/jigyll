@@ -18,6 +18,8 @@ import (
 func ParseAndRun(args []string) error {
 	jsonOutput = false
 	profile = false
+	*themePackLocal = nil
+	*themePackChecksums = ""
 	if reflect.DeepEqual(args, []string{"--version"}) {
 		return versionCommand()
 	}
@@ -79,6 +81,8 @@ func run(cmd string, launch previewLaunch) error { // nolint: gocyclo
 		return downCommand()
 	case logsCmd.FullCommand():
 		return logsCommand()
+	case themePackCmd.FullCommand():
+		return themePackCommand()
 	}
 
 	site, err := loadSite(*source, options)

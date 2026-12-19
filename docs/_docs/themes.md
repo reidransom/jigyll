@@ -200,8 +200,22 @@ strings and fragments on hosted links. An archive-local SVG sprite can use
 
 ### Package a release
 
-Run this example in an empty directory. It creates a layout, a shared
-include, a local SVG sprite and a hosted stylesheet.
+Use `jigyll theme pack` to build a deterministic hosted release from a theme
+source directory containing `_layouts`, `_includes`, `_sass`, and `assets`:
+
+```sh
+jigyll theme pack path/to/theme releases/Spring \
+  --local-asset assets/icons.svg \
+  --checksums releases/Spring.sha256
+```
+
+`jigyll theme pack` writes `theme.tar.gz` (with a `theme/` root, `theme.json`,
+layouts, includes, Sass, and any `--local-asset` files) alongside the remaining
+hosted `assets/` files, and writes sorted SHA-256 digests when `--checksums` is
+set. It rejects hidden files, symlinks, non-regular files, missing
+`_layouts/default.html`, and existing destination directories.
+
+You can also assemble the same layout manually:
 
 {% raw %}
 ```sh
