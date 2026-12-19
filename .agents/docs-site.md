@@ -8,15 +8,24 @@ Use `servd which jigyll` to see detailed info including path and command.
 
 Run `mise run docs-build` to build the site with Jigyll compiled from this checkout.
 
-## Production deployments
+## Sharing and publishing with pFly
 
-On `main`, run `mise run docs-deploy`. It rebuilds `_site/`, revises the
-assets with cdnware, then publishes with Takeoff. Both tools use
-`docs/project.toml`. Takeoff reads `DASH_API_TOKEN` or your local Dash
-credentials. Run `mise run docs-prepare` to build and revise without publishing.
+Before enabling sharing or publishing, verify Dash and its schema, Walgit,
+`takeoffd`, `git-credential-r2ware`, pFly, Takeoff, mise, Go, Jigyll, Dart
+Sass and cdnware work together. Require evidence that independent
+push-triggered deployments are disabled for this site, including external
+Dash webhooks and CI. Any enabled or unverified trigger blocks enablement.
 
-Dash's Git-triggered deployment is configured outside this repository. Do not
-push to `origin main` to trigger a deploy; pause for manual review.
+Use a dedicated website checkout with `https://r2ware.dev/git/jigyll.git` as
+both fetch and push URLs for `origin`. Run `pfly doctor`, `pfly preview` and
+`pfly status` from the root. The tasks run in `docs/`. Signed-out status
+keeps local information and warns about unavailable remote data.
+
+After enablement, check for unrelated edits before using `pfly share` for
+the working branch or `pfly publish` for the reviewed live update. Both
+commands save unignored changes across the checkout. If the result is
+uncertain, check `pfly status --upload <uuid>` with the original upload ID
+before retrying. See the [site guide](../docs/README.md).
 
 ## Copy writing
 

@@ -2,7 +2,11 @@
 go = "1.26.1"
 "github:sass/dart-sass" = "1.102.0"
 "github:reidransom/cdnware" = { version = "0.2.3", matching = "cdnware" }
-"github:reidransom/takeoff" = { version = "0.8.1", matching = "takeoff-v" }
+"github:reidransom/pfly-cli" = "latest"
+"github:reidransom/takeoff" = { version = "latest", matching = "takeoff-v" }
+
+[env]
+PFLY_REPOSITORY = "https://r2ware.dev/git/jigyll.git"
 
 [tasks.test]
 description = "Run tests"
@@ -72,12 +76,6 @@ depends = ["docs-build"]
 dir = "docs"
 run = "cdnware _site"
 
-[tasks.docs-deploy]
-description = "Publish the prepared documentation site with Takeoff"
-depends = ["docs-prepare"]
-dir = "docs"
-run = "takeoff"
-
 [tasks.preview]
 description = "Start the documentation site's Local Preview for pFly"
 dir = "docs"
@@ -95,21 +93,31 @@ run = "go run -mod=readonly .. status --json"
 [tasks.remote-status]
 description = "Report Shared Preview and Live Website status for pFly"
 dir = "docs"
-run = "takeoff site-status --json"
+run = 'takeoff site-status --json --api-key-env PFLY_API_TOKEN --url "$PFLY_API_ORIGIN" --expect-site "$PFLY_SITE" ${PFLY_BRANCH:+--branch "$PFLY_BRANCH"} ${PFLY_UPLOAD_ID:+--upload "$PFLY_UPLOAD_ID"}'
 
-[tasks.deploy]
-description = "Build and deploy the documentation site for the current Git branch"
+[tasks.deploy-prepare]
+description = "Resolve the documentation site destination and CDN URL"
+dir = "docs"
+run = 'takeoff prepare-deploy --json --api-key-env PFLY_API_TOKEN --url "$PFLY_API_ORIGIN" --expect-site "$PFLY_SITE" --branch "$PFLY_BRANCH"'
+
+[tasks.deploy-build]
+description = "Build the documentation site and rewrite assets for the prepared CDN"
 dir = "docs"
 run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-takeoff prepare-deploy --verify-git >&2
-cdn_url=$(takeoff cdn-url)
-go build -mod=readonly -o ../jigyll .. >&2
-../jigyll build -q >&2
-cdnware --cdn "$cdn_url" _site >&2
-exec takeoff push --json --verify-git
+: "${PFLY_CDN_URL:?}" && go build -mod=readonly -o ../jigyll .. >&2 &&
+  ../jigyll build -q >&2 &&
+  cdnware --cdn "$PFLY_CDN_URL" _site >&2
 '''
+
+[tasks.deploy-upload]
+description = "Upload the documentation site for confirmation"
+dir = "docs"
+run = 'takeoff upload --json --api-key-env PFLY_API_TOKEN --url "$PFLY_API_ORIGIN" --expect-site "$PFLY_SITE" --branch "$PFLY_BRANCH"'
+
+[tasks.deploy-finalize]
+description = "Publish the confirmed documentation upload"
+dir = "docs"
+run = 'takeoff finalize --upload "$PFLY_UPLOAD_ID" --json --api-key-env PFLY_API_TOKEN --url "$PFLY_API_ORIGIN" --expect-site "$PFLY_SITE" --branch "$PFLY_BRANCH"'
 
 [tasks.pages-build]
 description = "Build a site with the pinned GitHub Pages environment"

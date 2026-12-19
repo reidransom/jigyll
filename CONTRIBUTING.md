@@ -256,8 +256,9 @@ go tool pprof --web jigyll jigyll.prof
 
 ## Release and mirror operations
 
-`origin` must point to Forgejo. Do not push there before manual review:
-pushes to `main` also deploy the documentation site automatically.
+For releases, `origin` must point to Forgejo. Do not push there before manual
+review. Use a separate [website checkout](docs/README.md) for documentation
+publishing.
 
 After review, update `version/CHANGELOG.md`, merge the approved changes into
 `main`, and run the checks above. From the current `main`, `mise run release`
