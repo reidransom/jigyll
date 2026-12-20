@@ -3,6 +3,11 @@
 
 ## Unreleased
 
+## 1.20.1 (Dec 19, 2026)
+
+* Fix `golangci-lint` complexity and formatting in `internal/themearchive` so
+  Docker release images build cleanly.
+
 ## 1.20.0 (Dec 19, 2026)
 
 * Add `jigyll theme pack` to build deterministic hosted theme releases
