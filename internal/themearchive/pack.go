@@ -38,74 +38,105 @@ type themeManifest struct {
 	Assets []string `json:"assets"`
 }
 
+type resolvedPackPaths struct {
+	source    string
+	dest      string
+	checksums string
+}
+
+type partitionedTheme struct {
+	hostedNames  []string
+	hostedFiles  map[string][]byte
+	archiveFiles map[string][]byte
+}
+
 // Pack builds a deterministic hosted theme directory containing theme.tar.gz
 // and sibling hosted assets. Destination must not exist.
-func Pack(opts PackOptions) (result PackResult, err error) {
-	if opts.Source == "" {
-		return PackResult{}, fmt.Errorf("theme source directory is required")
-	}
-	if opts.Destination == "" {
-		return PackResult{}, fmt.Errorf("theme destination directory is required")
+func Pack(opts PackOptions) (PackResult, error) {
+	paths, err := resolvePackPaths(opts)
+	if err != nil {
+		return PackResult{}, err
 	}
 	limits := effectiveLimits(opts.Limits)
-
-	absSource, err := filepath.Abs(opts.Source)
-	if err != nil {
-		return PackResult{}, fmt.Errorf("resolve source: %w", err)
-	}
-	srcInfo, err := os.Lstat(absSource)
-	if err != nil {
-		return PackResult{}, fmt.Errorf("stat source: %w", err)
-	}
-	if !srcInfo.IsDir() {
-		return PackResult{}, fmt.Errorf("theme source %q must be a directory", opts.Source)
-	}
-
-	absDest, err := filepath.Abs(opts.Destination)
-	if err != nil {
-		return PackResult{}, fmt.Errorf("resolve destination: %w", err)
-	}
-	if _, err := os.Lstat(absDest); err == nil {
-		return PackResult{}, fmt.Errorf("destination %q already exists", opts.Destination)
-	} else if !os.IsNotExist(err) {
-		return PackResult{}, fmt.Errorf("stat destination: %w", err)
-	}
-
-	var absChecksums string
-	if opts.Checksums != "" {
-		absChecksums, err = filepath.Abs(opts.Checksums)
-		if err != nil {
-			return PackResult{}, fmt.Errorf("resolve checksums path: %w", err)
-		}
-		if pathWithin(absChecksums, absDest) {
-			return PackResult{}, fmt.Errorf("checksums file %q must stay outside destination directory", opts.Checksums)
-		}
-	}
-
 	localSet, err := parseLocalAssets(opts.LocalAssets)
 	if err != nil {
 		return PackResult{}, err
 	}
-
-	files, err := collectThemeFiles(absSource, limits)
+	files, err := collectThemeFiles(paths.source, limits)
 	if err != nil {
 		return PackResult{}, err
 	}
+	part, err := partitionThemeFiles(files, localSet, limits)
+	if err != nil {
+		return PackResult{}, err
+	}
+	checksums, err := stageAndPublishRelease(paths, part, limits)
+	if err != nil {
+		return PackResult{}, err
+	}
+	return PackResult{
+		HostedAssets: part.hostedNames,
+		Checksums:    checksums,
+	}, nil
+}
+
+func resolvePackPaths(opts PackOptions) (resolvedPackPaths, error) {
+	if opts.Source == "" {
+		return resolvedPackPaths{}, fmt.Errorf("theme source directory is required")
+	}
+	if opts.Destination == "" {
+		return resolvedPackPaths{}, fmt.Errorf("theme destination directory is required")
+	}
+	absSource, err := filepath.Abs(opts.Source)
+	if err != nil {
+		return resolvedPackPaths{}, fmt.Errorf("resolve source: %w", err)
+	}
+	srcInfo, err := os.Lstat(absSource)
+	if err != nil {
+		return resolvedPackPaths{}, fmt.Errorf("stat source: %w", err)
+	}
+	if !srcInfo.IsDir() {
+		return resolvedPackPaths{}, fmt.Errorf("theme source %q must be a directory", opts.Source)
+	}
+	absDest, err := filepath.Abs(opts.Destination)
+	if err != nil {
+		return resolvedPackPaths{}, fmt.Errorf("resolve destination: %w", err)
+	}
+	if _, err := os.Lstat(absDest); err == nil {
+		return resolvedPackPaths{}, fmt.Errorf("destination %q already exists", opts.Destination)
+	} else if !os.IsNotExist(err) {
+		return resolvedPackPaths{}, fmt.Errorf("stat destination: %w", err)
+	}
+	var absChecksums string
+	if opts.Checksums != "" {
+		absChecksums, err = filepath.Abs(opts.Checksums)
+		if err != nil {
+			return resolvedPackPaths{}, fmt.Errorf("resolve checksums path: %w", err)
+		}
+		if pathWithin(absChecksums, absDest) {
+			return resolvedPackPaths{}, fmt.Errorf("checksums file %q must stay outside destination directory", opts.Checksums)
+		}
+	}
+	return resolvedPackPaths{source: absSource, dest: absDest, checksums: absChecksums}, nil
+}
+
+func partitionThemeFiles(files map[string][]byte, localSet map[string]bool, limits Limits) (partitionedTheme, error) {
 	if _, ok := files["_layouts/default.html"]; !ok {
-		return PackResult{}, fmt.Errorf("theme is missing _layouts/default.html")
+		return partitionedTheme{}, fmt.Errorf("theme is missing _layouts/default.html")
 	}
 	for local := range localSet {
 		if _, ok := files[local]; !ok {
-			return PackResult{}, fmt.Errorf("missing local asset %q", local)
+			return partitionedTheme{}, fmt.Errorf("missing local asset %q", local)
 		}
 	}
-
 	hostedNames := make([]string, 0)
+	hostedFiles := make(map[string][]byte)
 	archiveFiles := make(map[string][]byte)
 	var archiveTotal int64
 	for name, data := range files {
 		if strings.HasPrefix(name, "assets/") && !localSet[name] {
 			hostedNames = append(hostedNames, name)
+			hostedFiles[name] = data
 			continue
 		}
 		archiveFiles[name] = data
@@ -115,27 +146,33 @@ func Pack(opts PackOptions) (result PackResult, err error) {
 
 	manifestBytes, err := json.MarshalIndent(themeManifest{Assets: hostedNames}, "", "  ")
 	if err != nil {
-		return PackResult{}, fmt.Errorf("marshal theme.json: %w", err)
+		return partitionedTheme{}, fmt.Errorf("marshal theme.json: %w", err)
 	}
 	if int64(len(manifestBytes)) > limits.FileBytes {
-		return PackResult{}, fmt.Errorf("theme.json exceeds %d bytes", limits.FileBytes)
+		return partitionedTheme{}, fmt.Errorf("theme.json exceeds %d bytes", limits.FileBytes)
 	}
 	archiveFiles["theme.json"] = manifestBytes
 	archiveTotal += int64(len(manifestBytes))
-
 	if int64(len(archiveFiles)) > limits.Entries {
-		return PackResult{}, fmt.Errorf("archive exceeds %d entries", limits.Entries)
+		return partitionedTheme{}, fmt.Errorf("archive exceeds %d entries", limits.Entries)
 	}
 	if archiveTotal > limits.ExtractedBytes {
-		return PackResult{}, fmt.Errorf("archive exceeds %d extracted bytes", limits.ExtractedBytes)
+		return partitionedTheme{}, fmt.Errorf("archive exceeds %d extracted bytes", limits.ExtractedBytes)
 	}
+	return partitionedTheme{
+		hostedNames:  hostedNames,
+		hostedFiles:  hostedFiles,
+		archiveFiles: archiveFiles,
+	}, nil
+}
 
-	if err := os.MkdirAll(filepath.Dir(absDest), 0o755); err != nil {
-		return PackResult{}, fmt.Errorf("create destination parent: %w", err)
+func stageAndPublishRelease(paths resolvedPackPaths, part partitionedTheme, limits Limits) (map[string]string, error) {
+	if err := os.MkdirAll(filepath.Dir(paths.dest), 0o755); err != nil {
+		return nil, fmt.Errorf("create destination parent: %w", err)
 	}
-	stageDir, err := os.MkdirTemp(filepath.Dir(absDest), ".jigyll-theme-pack-*")
+	stageDir, err := os.MkdirTemp(filepath.Dir(paths.dest), ".jigyll-theme-pack-*")
 	if err != nil {
-		return PackResult{}, fmt.Errorf("create staging directory: %w", err)
+		return nil, fmt.Errorf("create staging directory: %w", err)
 	}
 	defer func() {
 		if stageDir != "" {
@@ -143,46 +180,49 @@ func Pack(opts PackOptions) (result PackResult, err error) {
 		}
 	}()
 
-	checksums := make(map[string]string, len(hostedNames)+1)
-	for _, name := range hostedNames {
-		data := files[name]
-		target := filepath.Join(stageDir, filepath.FromSlash(name))
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-			return PackResult{}, fmt.Errorf("create hosted asset directory %q: %w", name, err)
-		}
-		if err := os.WriteFile(target, data, 0o644); err != nil {
-			return PackResult{}, fmt.Errorf("write hosted asset %q: %w", name, err)
-		}
-		checksums[name] = sha256Hex(data)
-	}
-
-	archiveBytes, err := buildDeterministicArchive(archiveFiles)
+	checksums, err := writeHostedAssets(stageDir, part.hostedNames, part.hostedFiles)
 	if err != nil {
-		return PackResult{}, err
+		return nil, err
+	}
+	archiveBytes, err := buildDeterministicArchive(part.archiveFiles)
+	if err != nil {
+		return nil, err
 	}
 	if int64(len(archiveBytes)) > limits.CompressedBytes {
-		return PackResult{}, fmt.Errorf("compressed archive exceeds %d bytes", limits.CompressedBytes)
+		return nil, fmt.Errorf("compressed archive exceeds %d bytes", limits.CompressedBytes)
 	}
 	if err := os.WriteFile(filepath.Join(stageDir, "theme.tar.gz"), archiveBytes, 0o644); err != nil {
-		return PackResult{}, fmt.Errorf("write theme.tar.gz: %w", err)
+		return nil, fmt.Errorf("write theme.tar.gz: %w", err)
 	}
 	checksums["theme.tar.gz"] = sha256Hex(archiveBytes)
 
-	if err := os.Rename(stageDir, absDest); err != nil {
-		return PackResult{}, fmt.Errorf("publish staged destination: %w", err)
+	if err := os.Rename(stageDir, paths.dest); err != nil {
+		return nil, fmt.Errorf("publish staged destination: %w", err)
 	}
 	stageDir = ""
 
-	if absChecksums != "" {
-		if err := writeChecksumsFile(absChecksums, checksums); err != nil {
-			return PackResult{}, err
+	if paths.checksums != "" {
+		if err := writeChecksumsFile(paths.checksums, checksums); err != nil {
+			return nil, err
 		}
 	}
+	return checksums, nil
+}
 
-	return PackResult{
-		HostedAssets: hostedNames,
-		Checksums:    checksums,
-	}, nil
+func writeHostedAssets(stageDir string, names []string, files map[string][]byte) (map[string]string, error) {
+	checksums := make(map[string]string, len(names)+1)
+	for _, name := range names {
+		data := files[name]
+		target := filepath.Join(stageDir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+			return nil, fmt.Errorf("create hosted asset directory %q: %w", name, err)
+		}
+		if err := os.WriteFile(target, data, 0o644); err != nil {
+			return nil, fmt.Errorf("write hosted asset %q: %w", name, err)
+		}
+		checksums[name] = sha256Hex(data)
+	}
+	return checksums, nil
 }
 
 func effectiveLimits(limits Limits) Limits {
@@ -222,65 +262,72 @@ func parseLocalAssets(items []string) (map[string]bool, error) {
 
 func collectThemeFiles(root string, limits Limits) (map[string][]byte, error) {
 	files := make(map[string][]byte)
-	var walk func(relDir string) error
-	walk = func(relDir string) error {
-		absDir := root
-		if relDir != "" {
-			absDir = filepath.Join(root, filepath.FromSlash(relDir))
-		}
-		entries, err := os.ReadDir(absDir)
-		if err != nil {
-			return fmt.Errorf("read directory %q: %w", relDir, err)
-		}
-		for _, entry := range entries {
-			entryName := entry.Name()
-			rel := entryName
-			if relDir != "" {
-				rel = relDir + "/" + entryName
-			}
-			absPath := filepath.Join(absDir, entryName)
-			info, err := os.Lstat(absPath)
-			if err != nil {
-				return fmt.Errorf("stat %q: %w", rel, err)
-			}
-			mode := info.Mode()
-			if mode&os.ModeSymlink != 0 {
-				return fmt.Errorf("unexpected symlink %q", rel)
-			}
-			clean, err := validatePackPath(rel)
-			if err != nil {
-				return err
-			}
-			if mode.IsDir() {
-				if err := walk(clean); err != nil {
-					return err
-				}
-				continue
-			}
-			if !mode.IsRegular() {
-				return fmt.Errorf("unexpected non-regular file %q", rel)
-			}
-			if clean == "theme.json" || clean == "theme.tar.gz" {
-				return fmt.Errorf("reserved package path %q must not exist in source", clean)
-			}
-			if info.Size() > limits.FileBytes {
-				return fmt.Errorf("file %q exceeds %d bytes", clean, limits.FileBytes)
-			}
-			if _, exists := files[clean]; exists {
-				return fmt.Errorf("duplicate destination path %q", clean)
-			}
-			data, err := readRegularFile(absPath, limits.FileBytes)
-			if err != nil {
-				return fmt.Errorf("read %q: %w", clean, err)
-			}
-			files[clean] = data
-		}
-		return nil
-	}
-	if err := walk(""); err != nil {
+	if err := walkThemeDir(root, "", limits, files); err != nil {
 		return nil, err
 	}
 	return files, nil
+}
+
+func walkThemeDir(root, relDir string, limits Limits, files map[string][]byte) error {
+	absDir := root
+	if relDir != "" {
+		absDir = filepath.Join(root, filepath.FromSlash(relDir))
+	}
+	entries, err := os.ReadDir(absDir)
+	if err != nil {
+		return fmt.Errorf("read directory %q: %w", relDir, err)
+	}
+	for _, entry := range entries {
+		if err := collectThemeEntry(root, absDir, relDir, entry.Name(), limits, files); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func collectThemeEntry(root, absDir, relDir, entryName string, limits Limits, files map[string][]byte) error {
+	rel := entryName
+	if relDir != "" {
+		rel = relDir + "/" + entryName
+	}
+	absPath := filepath.Join(absDir, entryName)
+	info, err := os.Lstat(absPath)
+	if err != nil {
+		return fmt.Errorf("stat %q: %w", rel, err)
+	}
+	mode := info.Mode()
+	if mode&os.ModeSymlink != 0 {
+		return fmt.Errorf("unexpected symlink %q", rel)
+	}
+	clean, err := validatePackPath(rel)
+	if err != nil {
+		return err
+	}
+	if mode.IsDir() {
+		return walkThemeDir(root, clean, limits, files)
+	}
+	if !mode.IsRegular() {
+		return fmt.Errorf("unexpected non-regular file %q", rel)
+	}
+	return addCollectedFile(absPath, clean, info.Size(), limits, files)
+}
+
+func addCollectedFile(absPath, clean string, size int64, limits Limits, files map[string][]byte) error {
+	if clean == "theme.json" || clean == "theme.tar.gz" {
+		return fmt.Errorf("reserved package path %q must not exist in source", clean)
+	}
+	if size > limits.FileBytes {
+		return fmt.Errorf("file %q exceeds %d bytes", clean, limits.FileBytes)
+	}
+	if _, exists := files[clean]; exists {
+		return fmt.Errorf("duplicate destination path %q", clean)
+	}
+	data, err := readRegularFile(absPath, limits.FileBytes)
+	if err != nil {
+		return fmt.Errorf("read %q: %w", clean, err)
+	}
+	files[clean] = data
+	return nil
 }
 
 func readRegularFile(filePath string, limit int64) ([]byte, error) {

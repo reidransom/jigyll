@@ -57,14 +57,14 @@ func readArchiveEntries(t *testing.T, archivePath string) map[string][]byte {
 
 func TestPackDeterministicAndPartitioned(t *testing.T) {
 	files := map[string]string{
-		"_layouts/default.html":        "<!doctype html>{{ content }}",
-		"_includes/head.html":          "<link rel=\"stylesheet\" href=\"/assets/style.css\">",
-		"_sass/_vars.scss":             "$fg: #fff;",
-		"assets/style.css":             "body { color: #fff; }",
-		"assets/themes/index.json":     `[{"palette":"pfly.json"}]`,
-		"assets/other/index.json":      `{"other":true}`,
-		"assets/fonts/font.woff2":      "WOFF2DATA",
-		"assets/file-tree-icons.svg":   "<svg/>",
+		"_layouts/default.html":           "<!doctype html>{{ content }}",
+		"_includes/head.html":             "<link rel=\"stylesheet\" href=\"/assets/style.css\">",
+		"_sass/_vars.scss":                "$fg: #fff;",
+		"assets/style.css":                "body { color: #fff; }",
+		"assets/themes/index.json":        `[{"palette":"pfly.json"}]`,
+		"assets/other/index.json":         `{"other":true}`,
+		"assets/fonts/font.woff2":         "WOFF2DATA",
+		"assets/file-tree-icons.svg":      "<svg/>",
 		"assets/js/zzzz-search-data.json": "[]",
 	}
 	local := []string{"assets/file-tree-icons.svg", "assets/js/zzzz-search-data.json"}
