@@ -3,6 +3,12 @@
 
 ## Unreleased
 
+## 1.20.0 (Dec 19, 2026)
+
+* Add `jigyll theme pack` to build deterministic hosted theme releases
+  (`theme.tar.gz` with `theme/theme.json`, sibling hosted `assets/`, and
+  optional sorted SHA-256 checksums).
+
 ## 1.19.0 (Dec 18, 2026)
 
 * Use an HTTPS release directory in `remote_theme` to share templates and
